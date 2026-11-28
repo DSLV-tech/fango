@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const Net = window.FangoNet, Sim = window.FangoSim;
-  const { TRACKS, LAPS, STEP, locate, rng } = Sim;
+  const { TRACKS, LAPS, STEP, PATH_DT, PATH_MAX, locate, rng } = Sim;
   const W = 640, H = 360;
   const $ = (s) => document.querySelector(s);
   const cv = $("#game"), ctx = cv.getContext("2d");
@@ -222,22 +222,28 @@
   let phase = "lobby", clock = 0, countdown = 0, resultsTimer = 0;
 
   // record del giro per pista e verso, salvati sulla TV. Chi può batterlo lo decide
-  // sim.js (solo chi guida davvero); qui si tiene l'archivio col nome.
+  // sim.js (solo chi guida davvero); qui si tiene l'archivio col nome, l'auto e il giro
+  // (path: x, y, a ogni PATH_DT) che il fantasma rifà. I record di prima non hanno il giro.
   const REC = "fango.records";
   const records = {};
+  const isPath = (p) => Array.isArray(p) && p.length >= 6 && p.length % 3 === 0 && p.length <= PATH_MAX * 3 && p.every(Number.isFinite);
   try {
     const r = JSON.parse(localStorage.getItem(REC) || "{}");
     for (const [k, v] of Object.entries(r && typeof r === "object" ? r : {}))
-      if (v && Number.isFinite(v.t) && v.t > 0 && typeof v.name === "string") records[k] = { t: v.t, name: v.name.slice(0, 12) };
+      if (v && Number.isFinite(v.t) && v.t > 0 && typeof v.name === "string") {
+        records[k] = { t: v.t, name: v.name.slice(0, 12) };
+        if (isPath(v.path) && [0, 1, 2, 3].includes(v.car)) Object.assign(records[k], { car: v.car, path: v.path });
+      }
   } catch { /* niente archivio: i record valgono finché resta aperta la pagina */ }
   const recKey = (no) => TRACKS[no].name + (rev ? " ↺" : "");
   let newRecord = null, recFlash = 0;     // il record battuto in questa gara
+  let lastLapSeen = false, lastLapT = 0;  // «ULTIMO GIRO!»: già annunciato, e per quanto resta a video
 
   function setupRace() {
     // un seme nuovo a ogni gara: il computer non guida mai due volte uguale
     race = Sim.race({ track: trackNo, rev, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
     T = race.T; cars = race.cars;
-    newRecord = null; recFlash = 0;
+    newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0;
     bg = paintTrack(T);
     newSkid();
     parts = []; splashes = [];
@@ -261,9 +267,15 @@
     spin: (e) => { Net.rumble(e.i, 120); burst(e.x, e.y, 8, "#e8e0d0", 50); sfx("sgommata"); },
     pick: (e) => { sfx("pick"); Net.rumble(e.i, 25); burst(e.x, e.y, 8, "#7fe0ff", 50); },
     unstick: (e) => { burst(e.x, e.y, 10, T.def.dirt, 50); Net.rumble(e.i, 80); },
-    lap: (e) => { if (e.n < LAPS) Net.rumble(e.i, 30); },        // l'ultimo giro vibra col traguardo
+    lap: (e) => {
+      if (e.n < LAPS) Net.rumble(e.i, 30);                           // l'ultimo giro vibra col traguardo
+      // il primo che entra nell'ultimo giro lo annuncia a tutti
+      if (e.n === LAPS - 1 && !lastLapSeen) { lastLapSeen = true; lastLapT = 1.6; sfx("ultimo"); }
+    },
     record: (e) => {
-      records[recKey(trackNo)] = newRecord = { t: e.t, name: nameOf(e.i) };
+      // il giro arrotondato al decimo di pixel e al centesimo di radiante: pochi KB per pista
+      const path = e.path.map((v, k) => (k % 3 === 2 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10));
+      records[recKey(trackNo)] = newRecord = { t: e.t, name: nameOf(e.i), car: e.i, path };
       try { localStorage.setItem(REC, JSON.stringify(records)); } catch { /* modalità privata */ }
       recFlash = 3; sfx("record"); Net.rumble(e.i, 150);
     },
@@ -414,6 +426,29 @@
     ctx.globalAlpha = 1;
   }
 
+  // fantasma del record: l'auto di chi l'ha fatto, trasparente, che rifà il giro del record.
+  // Parte col giro in corso del giocatore più avanti, così chi guida vede subito se è
+  // davanti o dietro al ritmo del record. Il giro del record lo sa sim.js (evento record).
+  function drawPhantom() {
+    const r = records[recKey(trackNo)];
+    if (!r?.path || phase === "count") return;
+    let ref = null;
+    for (const c of cars) if (Net.human(c.i) && !c.done && c.maxLap >= 0 && (!ref || c.prog > ref.prog)) ref = c;
+    if (!ref) return;
+    const p = r.path, n = p.length / 3, u = (race.time - ref.lapT) / PATH_DT;
+    if (u >= n - 1) return;                         // il fantasma è già arrivato: il record è perso per questo giro
+    const k = Math.floor(u), f = u - k, a = 3 * k, b = a + 3;
+    const x = p[a] + (p[b] - p[a]) * f, y = p[a + 1] + (p[b + 1] - p[a + 1]) * f;
+    const da = Math.atan2(Math.sin(p[b + 2] - p[a + 2]), Math.cos(p[b + 2] - p[a + 2]));
+    // compare e sparisce in un attimo, ai due capi del giro
+    ctx.globalAlpha = 0.4 * Math.min(1, u / 6, (n - 1 - u) / 6);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(p[a + 2] + da * f);
+    if (ART.auto) { ctx.rotate(-Math.PI / 2); ctx.drawImage(ART.auto, r.car * CELL, 0, CELL, CELL, -CAR_SIZE / 2, -CAR_SIZE / 2, CAR_SIZE, CAR_SIZE); }
+    else { ctx.fillStyle = colorOf(r.car); ctx.fillRect(-9, -5.5, 18, 11); }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!bg) { ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, cv.width, cv.height); return; }
@@ -429,6 +464,7 @@
     }
     for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life / p.max * 1.5); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
     ctx.globalAlpha = 1;
+    drawPhantom();
     for (const c of [...cars].sort((a, b) => a.z - b.z)) drawCar(c);
     drawSplashes(true);
   }
@@ -513,6 +549,7 @@
       ghiaia: () => noise(0.14, 0.12 * k, 3200, { q: 1.2, to: 1800 }),
       sgommata: () => screech(0.55, 0.07),
       record: () => [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => tone(f, 0.12, "square", 0.09), k * 70)),
+      ultimo: () => [659, 659, 880].forEach((f, k) => setTimeout(() => tone(f, k < 2 ? 0.1 : 0.3, "square", 0.1), k * 130)),
       finish: () => [523, 659, 784, 1046].forEach((f, k) => setTimeout(() => tone(f, 0.18, "square", 0.1), k * 110)),
     })[name]?.();
   }
@@ -551,6 +588,7 @@
 
   // ------------------------------------------------------------ interfaccia (DOM)
   const ui = { lobby: $("#lobby"), hud: $("#hud"), rec: $("#rec"), count: $("#count"), pause: $("#pause"), results: $("#results") };
+  const lastLapEl = $("#lastlap");     // fuori da ui: lo accende e spegne il suo timer, non show()
   const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(2).padStart(5, "0")}`; };
   const ord = (n) => n + "°";
 
@@ -720,6 +758,7 @@
       const inputs = Net.slots.map((sl) => Net.input(sl.i)), humans = Net.slots.map((sl) => Net.human(sl.i));
       for (const e of race.step(inputs, humans, dt)) FX[e.type](e);
       for (const c of cars) trail(c, dt);
+      lastLapT = Math.max(0, lastLapT - dt);
       renderHud();
       if (race.over) toResults();
     } else if (phase === "results") {
@@ -731,6 +770,7 @@
       else if (resultsTimer <= 0) toLobby();
     }
     if (phase !== "pause") { updateParts(dt); updateSplashes(dt); }     // in pausa si ferma anche la polvere
+    lastLapEl.hidden = !(phase === "race" && lastLapT > 0);
     phoneHud(dt);
     engineSound(); surfaceSound(dt);
   }

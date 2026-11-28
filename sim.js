@@ -12,6 +12,9 @@
   const LAPS = 3, CARS = 4;
   const STEP = 4;                        // passo della linea centrale ricampionata, in px
   const DT = 1 / 120;                    // passo della fisica
+  // il giro di ogni auto, per il fantasma del record: un campione [x, y, a] ogni PATH_DT
+  // dalla partenza del giro, al più PATH_MAX (2 minuti: oltre non è un giro da record)
+  const PATH_DT = 1 / 30, PATH_MAX = 3600;
 
   // ------------------------------------------------------------ piste
   // pts: punti di controllo della linea centrale (chiusa, Catmull-Rom); w: larghezza.
@@ -117,7 +120,8 @@
   //   nitro, land {x, y}, enter {s, x, y, a, v} (entra su fango 1, acqua 2 o dossi 3:
   //   superficie, posizione, direzione, velocità),
   //   wall {x, y, v}, bump {j, v}, spin {x, y}, pick {x, y},
-  //   unstick {x, y} (dove era incastrata), lap {n, t}, record {t}, finish
+  //   unstick {x, y} (dove era incastrata), lap {n, t}, finish,
+  //   record {t, path}: path è il giro del record, x, y, a in fila ogni PATH_DT
   // best è il record del giro da battere: lo battono solo i giri di chi guida davvero.
   function race({ track = 0, rev = false, seed = 1, best = Infinity } = {}) {
     const T = buildTrack(trackDef(track, rev)), R = rng(seed);
@@ -137,6 +141,7 @@
         ai: { off: (R() * 2 - 1) * 0.4, skill: 0.86 + i * 0.03 + R() * 0.04, look: 12 + (i % 2) * 3, ncd: 0, stuck: 0, back: 0 },
         bump: 0, steer: 0,
         maxLap: -1, lapT: 0, best: Infinity,          // giri cronometrati
+        path: [],                                       // il giro in corso, per il fantasma
         rubber: 1, behind: 0,                           // rimonta: moltiplica l'accelerazione
         spin: 0, spinV: 0, ghost: 0, chkProg: 0, chkT: 0,
         passT: new Float64Array(T.N).fill(NaN),         // quando è passata da ogni punto della pista: i distacchi
@@ -189,7 +194,7 @@
       // record: solo chi guida davvero in questo momento, non il computer
       if (!drive[c.i] || t < 3 || t >= best) return;
       best = t;
-      ev.push({ type: "record", i: c.i, t });
+      ev.push({ type: "record", i: c.i, t, path: c.path });
     }
 
     function updateCar(c, inp, dt) {
@@ -277,11 +282,14 @@
       if (prevIdx > half && c.idx < half && prevIdx - c.idx > half) {
         c.lap++;
         // un giro conta solo la prima volta: tornare indietro sul traguardo e ripassarlo no
-        if (c.lap > c.maxLap) { if (c.lap > 0 && c.lap <= LAPS) lapDone(c, c.lap, time - c.lapT); c.maxLap = c.lap; c.lapT = time; }
+        if (c.lap > c.maxLap) { if (c.lap > 0 && c.lap <= LAPS) lapDone(c, c.lap, time - c.lapT); c.maxLap = c.lap; c.lapT = time; c.path = []; }
         if (c.lap >= LAPS && !c.done) { c.done = true; c.time = time; ev.push({ type: "finish", i: c.i }); if (!finishedAt) finishedAt = time; }
       } else if (c.idx > half && prevIdx < half && c.idx - prevIdx > half) c.lap--;
       c.prog = progress(c);
       c.passT[c.idx] = time;                  // anche col nitro si fanno meno di STEP px per passo: nessun punto saltato
+      // un campione per ogni PATH_DT del giro cronometrato (dal primo passaggio sul traguardo)
+      if (c.maxLap >= 0 && !c.done && c.path.length < PATH_MAX * 3 && c.path.length / 3 <= (time - c.lapT) / PATH_DT + 1e-6)
+        c.path.push(c.x, c.y, c.a);
     }
 
     function collide() {
@@ -377,5 +385,5 @@
     };
   }
 
-  return { LAPS, CARS, STEP, DT, TRACKS, trackDef, buildTrack, locate, rng, race };
+  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, TRACKS, trackDef, buildTrack, locate, rng, race };
 });

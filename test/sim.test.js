@@ -152,6 +152,19 @@ test("il record del giro lo batte solo chi guida davvero", async (t) => {
     for (let k = 1; k < recs.length; k++) assert.ok(recs[k].t < recs[k - 1].t);
     assert.equal(r.best, r.cars[0].best);
   });
+  await t.test("il record porta il giro per il fantasma: un campione ogni PATH_DT, dal traguardo al traguardo", () => {
+    const r = Sim.race({ track: 0, seed: 11 });
+    const recs = ofType(run(r, (r) => [r.ai(0)]), "record");
+    assert.ok(recs.length > 0);
+    for (const e of recs) {
+      assert.equal(e.path.length % 3, 0);
+      const n = e.path.length / 3;
+      assert.ok(Math.abs(n - e.t / Sim.PATH_DT) <= 2, `${n} campioni per ${e.t.toFixed(2)} s`);
+      // parte e arriva sul traguardo, e i campioni vicini sono vicini anche sulla pista
+      for (const k of [0, n - 1]) assert.ok(Math.hypot(e.path[3 * k] - r.T.x[0], e.path[3 * k + 1] - r.T.y[0]) < 20);
+      for (let k = 1; k < n; k++) assert.ok(Math.hypot(e.path[3 * k] - e.path[3 * k - 3], e.path[3 * k + 1] - e.path[3 * k - 2]) < 12);
+    }
+  });
   await t.test("un giocatore scollegato: guida il computer, niente record", () => {
     const events = run(Sim.race({ track: 2, seed: 5 }), () => [], () => [true, false, false, false]);
     assert.equal(ofType(events, "record").length, 0);

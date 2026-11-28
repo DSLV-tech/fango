@@ -65,6 +65,11 @@
       -webkit-text-stroke: .9cqw #5a2410; paint-order: stroke fill; pointer-events: none;
       text-shadow: 0 0 0 #fbefd9, .35cqw .35cqw 0 #fbefd9, -.35cqw .35cqw 0 #fbefd9, .35cqw -.35cqw 0 #fbefd9, -.35cqw -.35cqw 0 #fbefd9, .9cqw .9cqw 0 rgba(0,0,0,.45); }
 
+    #lastlap { position: absolute; inset: 0; display: grid; place-content: center; font-size: 9cqw; font-weight: 900; font-style: italic; color: var(--warm);
+      -webkit-text-stroke: .6cqw #5a2410; paint-order: stroke fill; pointer-events: none; text-shadow: .6cqw .6cqw 0 rgba(0,0,0,.45);
+      animation: lastlap 1.6s ease-out both; }
+    @keyframes lastlap { 0% { transform: scale(1.6); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #lastlap { animation: none; } }
     #lobby .recs { margin: 1.6cqw 0 0; font-size: 1.5cqw; color: var(--dim); font-style: normal; }
     #lobby .recs b { color: var(--ink); }
     #rec { position: absolute; left: 2cqw; bottom: 1.4cqw; padding: .4cqw 1.1cqw; border-radius: .4cqw; background: var(--panel); pointer-events: none;
@@ -121,6 +126,7 @@
     <div id="hud" hidden></div>
     <div id="rec" hidden></div>
     <div id="count" hidden></div>
+    <div id="lastlap" hidden>ULTIMO GIRO!</div>
     <div id="pause" hidden><b>PAUSA</b><small>START o Esc per riprendere</small></div>
 
     <section id="results" hidden>
@@ -138,7 +144,7 @@
   <script src="vendor/qrcode.js"></script>
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
-  <script src="sim.js?v=3"></script>
-  <script src="game.js?v=22"></script>
+  <script src="sim.js?v=4"></script>
+  <script src="game.js?v=23"></script>
 </body>
 </html>

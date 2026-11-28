@@ -19,7 +19,9 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   colpito forte di fianco fa un breve testacoda
 - una coppa sì e una no le piste si corrono al contrario
 - record del giro per pista e verso, salvati sulla TV col nome di chi l'ha fatto
-  (contano solo i giri di chi guida davvero, non del computer)
+  (contano solo i giri di chi guida davvero, non del computer); il fantasma del record,
+  un'auto trasparente, rifà quel giro insieme al giocatore più avanti
+- «ULTIMO GIRO!» a tutto schermo quando la prima auto entra nell'ultimo giro
 - rimonta soft: chi guida ed è staccato accelera un po' di più, il computer molto
   davanti al primo giocatore rallenta; il computer usa il nitro per sorpassare,
   rimontare o nell'ultimo giro

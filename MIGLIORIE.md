@@ -49,7 +49,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## 2. Estetica — interfaccia TV
 
 - **Semaforo di partenza** disegnato da Gemini al posto del 3-2-1 di solo testo. *Medio · S*
-- **«ULTIMO GIRO!»** a tutto schermo per un secondo quando il primo entra nell'ultimo giro. *Alto · S*
 - **Cambi di posizione.** Freccia verde o rossa per un attimo sul riquadro del giocatore che
   sorpassa o viene sorpassato. *Medio · S*
 - **Avviso «contromano»** quando un'auto va nel verso sbagliato per più di un secondo (utile ora che
@@ -86,9 +85,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## 5. Gioco
 
-- **Fantasma del record.** L'auto trasparente che rifà il giro del record: è l'obiettivo più chiaro
-  possibile per chi arriva ultimo. Richiede di registrare posizione e angolo a ogni passo del giro
-  migliore (≈ 2400 campioni per 20 s, piccoli). *Alto · M*
 - **Griglia di partenza a rotazione.** I posti 0 e 1 partono sempre in prima fila
   (game.js:315). Dalla seconda gara della coppa, schierare al contrario rispetto alla classifica.
   *Medio · S*
@@ -100,7 +96,8 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Pausa automatica** quando un telefono si scollega a metà gara. *Medio · S*
 - **IA che evita le altre auto** invece di seguire solo la linea centrale con un offset fisso: un
   sorpasso vero (si sposta di lato se c'è qualcuno davanti). *Medio · M*
-- **Modalità a tempo** per giocare da soli: tre giri contro il fantasma, senza avversari. *Medio · S*
+- **Modalità a tempo** per giocare da soli: tre giri contro il fantasma, senza avversari (il
+  fantasma c'è già). *Medio · S*
 
 ---
 
@@ -164,10 +161,18 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Da dove partirei
 
-1. Fantasma del record e «ULTIMO GIRO!»: obiettivi chiari per chi è indietro.
-2. Interpolazione tra i passi e browser delle smart TV: da provare su una TV vera.
+1. Interpolazione tra i passi e browser delle smart TV: da provare su una TV vera.
+2. Modalità a tempo contro il fantasma e avviso «contromano»: poco lavoro, ora che il fantasma c'è.
 
 ## Fatto
+
+- **Fantasma del record.** L'auto di chi ha fatto il record, trasparente, rifà il suo giro
+  partendo col giro in corso del giocatore più avanti: se è davanti si è sotto il record. Il giro
+  lo registra `sim.js` (x, y e angolo ogni 1/30 s, consegnati con l'evento `record`), la TV lo
+  salva insieme al record (pochi KB per pista) e lo disegna interpolando tra i campioni; quando il
+  fantasma arriva sparisce. I record salvati prima non hanno il giro e restano senza fantasma.
+- **«ULTIMO GIRO!»** a tutto schermo per 1,6 s, con una fanfara, quando la prima auto entra
+  nell'ultimo giro; senza animazione con `prefers-reduced-motion`, nascosto in pausa.
 
 - **Canale dei comandi senza ordine e senza ritrasmissioni.** PeerJS 1.5.5 apriva il canale con
   `ordered: false` ma ritrasmetteva tutto: uno stato vecchio poteva arrivare dopo uno nuovo e
