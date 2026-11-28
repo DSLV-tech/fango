@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const Net = window.FangoNet, Sim = window.FangoSim;
-  const { TRACKS, LAPS, STEP, PATH_DT, PATH_MAX, locate, rng } = Sim;
+  const { TRACKS, LAPS, STEP, DT, PATH_DT, PATH_MAX, locate, rng } = Sim;
   const W = 640, H = 360;
   const $ = (s) => document.querySelector(s);
   const cv = $("#game"), ctx = cv.getContext("2d");
@@ -401,15 +401,27 @@
   // ------------------------------------------------------------ disegno
   // auto.webp: 4 celle da 160 px, l'auto vista dall'alto col muso in basso; lunga ~20 px di gioco
   const CAR_SIZE = 21.5;
+  // la posa da disegnare: tra il passo precedente e l'attuale (vedi frame). Un salto di
+  // più di 20 px in un passo è un teletrasporto (rimessa in pista, nuova gara): niente scia.
+  let alpha = 1;
+  const prev = [];
+  function snapshot() { cars.forEach((c, i) => { prev[i] = { x: c.x, y: c.y, a: c.a, z: c.z }; }); }
+  function pose(c) {
+    const p = prev[c.i];
+    if (!p || Math.abs(c.x - p.x) + Math.abs(c.y - p.y) > 20) return c;
+    const da = Math.atan2(Math.sin(c.a - p.a), Math.cos(c.a - p.a)), u = alpha;
+    return { x: p.x + (c.x - p.x) * u, y: p.y + (c.y - p.y) * u, a: p.a + da * u, z: p.z + (c.z - p.z) * u };
+  }
+
   function drawCar(c) {
-    const lift = c.z;
+    const { x, y, a, z: lift } = pose(c);
     if (c.ghost > 0) ctx.globalAlpha = Math.sin(c.ghost * 25) > 0 ? 0.35 : 0.8;   // appena rimessa in pista
     // ombra
-    ctx.save(); ctx.translate(c.x + 2 + lift * 0.35, c.y + 3 + lift * 0.5); ctx.rotate(c.a);
+    ctx.save(); ctx.translate(x + 2 + lift * 0.35, y + 3 + lift * 0.5); ctx.rotate(a);
     ctx.fillStyle = `rgba(0,0,0,${0.4 - Math.min(0.25, lift / 120)})`;
     ctx.beginPath(); ctx.roundRect(-9.5, -6, 19, 12, 3); ctx.fill(); ctx.restore();
 
-    ctx.save(); ctx.translate(c.x, c.y - lift * 0.6); ctx.rotate(c.a);
+    ctx.save(); ctx.translate(x, y - lift * 0.6); ctx.rotate(a);
     const k = 1 + lift / 90; ctx.scale(k, k);
     if (c.boost > 0) {             // fiammata del nitro, sotto l'auto
       const L = 9 + Math.random() * 6;
@@ -435,7 +447,7 @@
     let ref = null;
     for (const c of cars) if (Net.human(c.i) && !c.done && c.maxLap >= 0 && (!ref || c.prog > ref.prog)) ref = c;
     if (!ref) return;
-    const p = r.path, n = p.length / 3, u = (race.time - ref.lapT) / PATH_DT;
+    const p = r.path, n = p.length / 3, u = (race.time - (1 - alpha) * DT - ref.lapT) / PATH_DT;
     if (u >= n - 1) return;                         // il fantasma è già arrivato: il record è perso per questo giro
     const k = Math.floor(u), f = u - k, a = 3 * k, b = a + 3;
     const x = p[a] + (p[b] - p[a]) * f, y = p[a + 1] + (p[b + 1] - p[a + 1]) * f;
@@ -736,6 +748,7 @@
   }
 
   function tick(dt) {
+    snapshot();
     Net.poll();
     clock += dt;
     const esc = escEdge; escEdge = false;
@@ -775,18 +788,21 @@
     engineSound(); surfaceSound(dt);
   }
 
-  let last = performance.now();
+  // passi fissi da DT (1/120 s): la gara non cambia col refresh della TV e resta quella
+  // di sim.js, stesso seme stessa gara. Il tempo che avanza resta per il fotogramma dopo, e
+  // intanto le auto si disegnano a metà strada tra gli ultimi due passi (alpha), così a
+  // 50 Hz o con un fotogramma perso non scattano.
+  let last = performance.now(), acc = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    // passi fissi: la fisica non cambia col refresh della TV
-    let left = dt;
-    while (left > 1e-6) { const h = Math.min(1 / 120, left); tick(h); left -= h; }
+    acc += Math.min(0.05, (now - last) / 1000); last = now;
+    while (acc >= DT) { tick(DT); acc -= DT; }
+    alpha = acc / DT;
     draw();
     requestAnimationFrame(frame);
   }
 
   // per i test dal browser
-  window.Fango = { Sim, get S() { return S; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
+  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(cars[i]), get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
     get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, start: () => toCount() };
 
   loadArt().then(() => { toLobby(); requestAnimationFrame(frame); });

@@ -112,9 +112,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   pista, FPS. Avrebbe accorciato molto le verifiche. *Medio · S*
 
 ### Disegno e prestazioni
-- **Interpolazione tra i passi.** La fisica va a 120 Hz fissi ma il disegno mostra l'ultimo passo:
-  su TV a 50 Hz o con frame persi le auto scattano. Disegnare tra il passo precedente e l'attuale.
-  *Medio · S*
 - **Piste disegnate una volta sola.** `paintTrack` rifà tutto a ogni gara (cordoli con `locate`
   su tutta la pista per ogni punto). Tenere in memoria lo sfondo per pista e verso. *Medio · S*
 - **Particelle senza `splice`.** Un array a dimensione fissa con riuso evita lavoro inutile del
@@ -161,10 +158,18 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Da dove partirei
 
-1. Interpolazione tra i passi e browser delle smart TV: da provare su una TV vera.
+1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
 2. Modalità a tempo contro il fantasma e avviso «contromano»: poco lavoro, ora che il fantasma c'è.
 
 ## Fatto
+
+- **Passi fissi e interpolazione.** Prima l'avanzo di ogni fotogramma diventava un passo di
+  fisica più corto: la gara cambiava col refresh della TV e non era più quella di `sim.js`. Ora i
+  passi sono tutti da 1/120 s, il tempo che avanza resta per il fotogramma dopo, e le auto (e il
+  fantasma) si disegnano tra gli ultimi due passi. A 50 Hz il movimento per fotogramma passava da
+  scatti alterni 2–3 passi (rapporto 1,5) a uniforme (1,01); la gara nel browser è identica, al
+  decimale, a quella rifatta da `sim.js` con lo stesso seme. Un salto di più di 20 px in un passo
+  (rimessa in pista, nuova gara) non viene interpolato.
 
 - **Fantasma del record.** L'auto di chi ha fatto il record, trasparente, rifà il suo giro
   partendo col giro in corso del giocatore più avanti: se è davanti si è sotto il record. Il giro
