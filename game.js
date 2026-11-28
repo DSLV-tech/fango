@@ -239,16 +239,22 @@
   let newRecord = null, recFlash = 0;     // il record battuto in questa gara
   let lastLapSeen = false, lastLapT = 0;  // «ULTIMO GIRO!»: già annunciato, e per quanto resta a video
 
+  // prova a tempo: il posto che corre da solo contro il fantasma, null nella coppa.
+  // Si parte col NITRO dalla sala d'attesa; i giri valgono per i record come in coppa.
+  let solo = null, trialLaps = [];
+  const carOf = (i) => cars.find((c) => c.i === i);
+
   function setupRace() {
     // un seme nuovo a ogni gara: il computer non guida mai due volte uguale
-    race = Sim.race({ track: trackNo, rev, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
-    T = race.T; cars = race.cars;
+    race = Sim.race({ track: trackNo, rev, solo, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
+    T = race.T; cars = race.cars; trialLaps = [];
     newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0;
     bg = paintTrack(T);
     newSkid();
     parts = []; splashes = [];
     mud = [0, 0, 0, 0];
-    dirt = cars.map((c) => dirtOf(race.seed + c.i * 7919));
+    dirt = [];
+    for (const c of cars) dirt[c.i] = dirtOf(race.seed + c.i * 7919);
   }
 
   // il foglio dei segni delle gomme, grande quanto il canvas
@@ -270,6 +276,7 @@
     lap: (e) => {
       if (e.n < LAPS) Net.rumble(e.i, 30);                           // l'ultimo giro vibra col traguardo
       // il primo che entra nell'ultimo giro lo annuncia a tutti
+      if (e.i === solo) trialLaps.push(e.t);
       if (e.n === LAPS - 1 && !lastLapSeen) { lastLapSeen = true; lastLapT = 1.6; sfx("ultimo"); }
     },
     record: (e) => {
@@ -405,7 +412,7 @@
   // più di 20 px in un passo è un teletrasporto (rimessa in pista, nuova gara): niente scia.
   let alpha = 1;
   const prev = [];
-  function snapshot() { cars.forEach((c, i) => { prev[i] = { x: c.x, y: c.y, a: c.a, z: c.z }; }); }
+  function snapshot() { for (const c of cars) prev[c.i] = { x: c.x, y: c.y, a: c.a, z: c.z }; }
   function pose(c) {
     const p = prev[c.i];
     if (!p || Math.abs(c.x - p.x) + Math.abs(c.y - p.y) > 20) return c;
@@ -568,7 +575,7 @@
   function engineSound() {
     if (!engines) return;
     for (let i = 0; i < 4; i++) {
-      const c = cars[i], e = engines[i];
+      const c = carOf(i), e = engines[i];
       const on = c && phase !== "lobby" && phase !== "pause" && Net.human(i);
       const sp = c ? Math.hypot(c.vx, c.vy) : 0;
       e.g.gain.setTargetAtTime(on ? 0.035 + (c.boost > 0 ? 0.03 : 0) : 0, ac.currentTime, 0.1);
@@ -586,7 +593,7 @@
     if (!grit) return;
     const t = ac.currentTime;
     for (let i = 0; i < 4; i++) {
-      const c = cars[i], gr = grit[i];
+      const c = carOf(i), gr = grit[i];
       const s = c && c.z <= 0.5 ? T.surf[c.idx] : 0, p = GRIT[s];
       const k = c && p ? Math.min(1, Math.hypot(c.vx, c.vy) / p.ref) : 0;
       if (!p || phase !== "race" || !Net.human(i) || k < 0.1) { gr.g.gain.setTargetAtTime(0, t, 0.05); continue; }
@@ -663,7 +670,23 @@
   // classifica della coppa: punti, a pari punti conta l'ultima gara
   function standings() { return [...cars].sort((a, b) => cupPts[b.i] - cupPts[a.i] || a.place - b.place); }
 
+  function renderTrial() {
+    const c = cars[0], r = records[recKey(trackNo)], best = Math.min(...trialLaps);
+    $("#rround").textContent = `Prova a tempo · ${trackTitle(trackNo)}`;
+    $("#rtitle").textContent = c.done ? `${nameOf(c.i)}: ${fmt(c.time)}` : `${nameOf(c.i)}: non arrivato`;
+    $("#rwin").style.setProperty("--p", c.i); $("#rwin").style.setProperty("--c", colorOf(c.i));
+    // ogni giro col distacco dal record di adesso (che può essere proprio uno di questi)
+    $("#rlist").innerHTML = trialLaps.map((t, k) => {
+      const d = r ? t - r.t : 0, vs = !r ? "" : d <= 0 ? "è il record" : `+${d.toFixed(2)} s dal record`;
+      return `<li style="--c:${colorOf(c.i)};--p:${c.i}"><b>${k + 1}</b><i class="face"></i><span>Giro ${k + 1}${t === best ? " · migliore" : ""}</span>`
+        + `<small>${vs}</small><strong>${fmt(t)}</strong></li>`;
+    }).join("");
+    $("#rrec").hidden = !newRecord;
+    if (newRecord) $("#rrec").textContent = `Nuovo record del giro su ${trackTitle(trackNo)}: ${fmt(newRecord.t)}`;
+  }
+
   function renderResults() {
+    if (solo !== null) return renderTrial();
     const order = standings();
     const top = lastRound() ? order[0] : cars.find((c) => c.place === 1);
     $("#rround").textContent = lastRound() ? `Coppa finita · ${TRACKS.length} piste` : `Gara ${trackNo + 1} di ${TRACKS.length} · ${trackTitle(trackNo)}`;
@@ -688,7 +711,7 @@
   function newCup() { trackNo = 0; cupPts = [0, 0, 0, 0]; cupGain = [0, 0, 0, 0]; rev = cups++ % 2 === 1; }
   function toLobby() {
     phase = "lobby"; Net.setPhase("lobby");
-    newCup(); setupRace();
+    solo = null; newCup(); setupRace();
     show("lobby"); renderLobby();
   }
   function toCount() {
@@ -700,7 +723,7 @@
     phase = "results"; Net.setPhase("results");
     resultsTimer = 20;
     // punti a tutti per piazzamento, anche a chi la gara chiusa ha lasciato per strada
-    for (const c of cars) { cupGain[c.i] = POINTS[c.place - 1] || 0; cupPts[c.i] += cupGain[c.i]; }
+    if (solo === null) for (const c of cars) { cupGain[c.i] = POINTS[c.place - 1] || 0; cupPts[c.i] += cupGain[c.i]; }
     renderResults(); show("results");
   }
 
@@ -719,21 +742,44 @@
     return g ? `a ${g} da ${nameOf(a.i)}` : "";
   }
 
+  // nella prova a tempo il telefono mostra il tempo del giro e il distacco dal fantasma:
+  // il campione del record più vicino all'auto, cercato attorno a dove il fantasma è adesso
+  function trialGap(c) {
+    const r = records[recKey(trackNo)];
+    if (!r?.path || c.maxLap < 0 || c.done) return r ? `record ${fmt(r.t)}` : "nessun record: fai tu il primo";
+    const p = r.path, n = p.length / 3, now = Math.round((race.time - c.lapT) / PATH_DT);
+    let best = -1, bd = Infinity;
+    for (let k = Math.max(0, now - 300); k < Math.min(n, now + 300); k++) {
+      const d = (p[3 * k] - c.x) ** 2 + (p[3 * k + 1] - c.y) ** 2;
+      if (d < bd) { bd = d; best = k; }
+    }
+    if (best < 0) return "";
+    const d = (now - best) * PATH_DT;      // positivo: il fantasma era qui prima, sei in ritardo
+    return `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} s dal record`;
+  }
+
   let hudTimer = 0;
   function phoneHud(dt) {
     hudTimer -= dt;
     if (hudTimer > 0) return;
     hudTimer = 0.25;
-    for (const c of cars) {
-      if (!Net.human(c.i)) continue;
+    for (const { i } of Net.slots) {
+      if (!Net.human(i)) continue;
+      const c = carOf(i);
+      // gli altri giocatori, durante la prova a tempo di uno: guardano
+      if (!c) { Net.hud(i, `Prova a tempo di ${nameOf(solo)} · guarda la TV`, 0, null); continue; }
       const lap = `giro ${Math.max(1, Math.min(LAPS, c.lap + 1))}/${LAPS}`;
-      const text = phase === "lobby" ? `${trackTitle(trackNo)} · premi START per partire`
+      const text = phase === "lobby" ? `${trackTitle(trackNo)} · START coppa, NITRO prova a tempo`
+        : phase === "results" && solo !== null ? `${c.done ? fmt(c.time) : "Non arrivato"} · START riprova, NITRO pista dopo`
         : phase === "results" ? `${ord(c.place)} in gara · coppa ${ord(standings().indexOf(c) + 1)}, ${cupPts[c.i]} pt · START ${lastRound() ? "nuova coppa" : "prossima pista"}`
         : phase === "pause" ? "Pausa · START per riprendere"
-        : c.done ? `Arrivato ${ord(c.place)} · ${fmt(c.time)}`
+        : c.done ? (solo !== null ? `Arrivato · ${fmt(c.time)}` : `Arrivato ${ord(c.place)} · ${fmt(c.time)}`)
+        : solo !== null ? `Prova a tempo · ${lap}`
         : `${ord(c.place)} · ${lap}`;
       // in gara il telefono mostra in grande posizione e distacco
-      const big = phase === "race" || phase === "pause" ? { pos: ord(c.place), gap: gapText(c), lap: c.done ? "" : lap } : null;
+      const big = phase !== "race" && phase !== "pause" ? null
+        : solo !== null ? { pos: `${Math.max(1, Math.min(LAPS, c.lap + 1))}/${LAPS}`, gap: trialGap(c), lap: c.done ? fmt(c.time) : fmt(c.maxLap >= 0 ? race.time - c.lapT : 0) }
+        : { pos: ord(c.place), gap: gapText(c), lap: c.done ? "" : lap };
       Net.hud(c.i, text, c.nitro, big);
     }
   }
@@ -747,9 +793,22 @@
     show(phase); sfx("beep");
   }
 
+  // NITRO premuto (fronte) da un posto con un giocatore: in sala d'attesa e nei risultati
+  const nitroWas = [];
+  function nitroPress() {
+    let who = null;
+    for (const { i } of Net.slots) {
+      const n = !!Net.input(i)?.n;
+      if (n && !nitroWas[i] && who === null) who = i;
+      nitroWas[i] = n;
+    }
+    return who;
+  }
+
   function tick(dt) {
     snapshot();
     Net.poll();
+    const nitroBy = nitroPress();
     clock += dt;
     const esc = escEdge; escEdge = false;
     if ((phase === "race" || phase === "pause") && (Net.start || esc)) togglePause();
@@ -757,6 +816,7 @@
       // fermo tutto: niente fisica, niente cronometro
     } else if (phase === "lobby") {
       if (Net.start) toCount();
+      else if (nitroBy !== null) { solo = nitroBy; toCount(); }
     } else if (phase === "count") {
       const before = Math.ceil(countdown);
       countdown -= dt;
@@ -777,10 +837,19 @@
     } else if (phase === "results") {
       resultsTimer -= dt;
       const wait = `tra ${Math.ceil(resultsTimer)} s si torna alla sala d'attesa`;
-      $("#rnext").textContent = lastRound() ? `START per una nuova coppa, o ${wait}`
-        : `Prossima pista: ${TRACKS[trackNo + 1].name}${rev ? " al contrario" : ""} — START per partire, o ${wait} (e la coppa ricomincia)`;
-      if (Net.start) { if (lastRound()) newCup(); else trackNo++; toCount(); }
-      else if (resultsTimer <= 0) toLobby();
+      const next = (trackNo + 1) % TRACKS.length;
+      if (solo !== null) {
+        // prova a tempo: START la rifà, NITRO di chi la corre passa alla pista dopo
+        $("#rnext").textContent = `START per riprovare, NITRO per ${TRACKS[next].name}${rev ? " al contrario" : ""}, o ${wait}`;
+        if (Net.start) toCount();
+        else if (nitroBy === solo) { trackNo = next; toCount(); }
+        else if (resultsTimer <= 0) toLobby();
+      } else {
+        $("#rnext").textContent = lastRound() ? `START per una nuova coppa, o ${wait}`
+          : `Prossima pista: ${TRACKS[next].name}${rev ? " al contrario" : ""} — START per partire, o ${wait} (e la coppa ricomincia)`;
+        if (Net.start) { if (lastRound()) newCup(); else trackNo++; toCount(); }
+        else if (resultsTimer <= 0) toLobby();
+      }
     }
     if (phase !== "pause") { updateParts(dt); updateSplashes(dt); }     // in pausa si ferma anche la polvere
     lastLapEl.hidden = !(phase === "race" && lastLapT > 0);
@@ -802,7 +871,7 @@
   }
 
   // per i test dal browser
-  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(cars[i]), get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
+  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
     get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, start: () => toCount() };
 
   loadArt().then(() => { toLobby(); requestAnimationFrame(frame); });

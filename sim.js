@@ -123,23 +123,26 @@
   //   unstick {x, y} (dove era incastrata), lap {n, t}, finish,
   //   record {t, path}: path è il giro del record, x, y, a in fila ogni PATH_DT
   // best è il record del giro da battere: lo battono solo i giri di chi guida davvero.
-  function race({ track = 0, rev = false, seed = 1, best = Infinity } = {}) {
+  // solo: il posto che corre da solo (prova a tempo): in pista c'è solo la sua auto, in
+  // pole. cars resta indicizzato per posizione nell'elenco: il posto è c.i.
+  function race({ track = 0, rev = false, seed = 1, best = Infinity, solo = null } = {}) {
     const T = buildTrack(trackDef(track, rev)), R = rng(seed);
     let time = 0, finishedAt = 0, over = false, pickupTimer = 2;
     let ev = [], drive = [], human = [];
     const pickups = [];
     const progress = (c) => c.lap * T.L + c.idx * T.step;
 
-    const cars = Array.from({ length: CARS }, (_, i) => {
+    const ids = solo === null ? Array.from({ length: CARS }, (_, i) => i) : [solo];
+    const cars = ids.map((i, g) => {
       // griglia 2×2 dietro al traguardo
-      const back = 3 + (i >> 1) * 6, j = (T.N - back) % T.N, o = (i & 1 ? 1 : -1) * T.hw * 0.42;
+      const back = 3 + (g >> 1) * 6, j = (T.N - back) % T.N, o = (g & 1 ? 1 : -1) * T.hw * 0.42;
       const x = T.x[j] - T.ty[j] * o, y = T.y[j] + T.tx[j] * o;
       return {
         i, x, y, a: Math.atan2(T.ty[j], T.tx[j]), vx: 0, vy: 0, z: 0, vz: 0,
-        idx: j, lap: -1, prog: 0, nitro: 3, boost: 0, nPrev: 0, done: false, time: 0, place: i + 1,
+        idx: j, lap: -1, prog: 0, nitro: 3, boost: 0, nPrev: 0, done: false, time: 0,
         ground: T.surf[j],                              // superficie dell'ultimo contatto con terra
         ai: { off: (R() * 2 - 1) * 0.4, skill: 0.86 + i * 0.03 + R() * 0.04, look: 12 + (i % 2) * 3, ncd: 0, stuck: 0, back: 0 },
-        bump: 0, steer: 0,
+        bump: 0, steer: 0, place: g + 1,
         maxLap: -1, lapT: 0, best: Infinity,          // giri cronometrati
         path: [],                                       // il giro in corso, per il fantasma
         rubber: 1, behind: 0,                           // rimonta: moltiplica l'accelerazione
@@ -360,7 +363,7 @@
       order.forEach((c, k) => (c.place = k + 1));
     }
 
-    function step(inputs = [], humans = cars.map((c) => !!inputs[c.i]), dt = DT) {
+    function step(inputs = [], humans = Array.from({ length: CARS }, (_, i) => !!inputs[i]), dt = DT) {
       ev = []; drive = inputs; human = humans;
       time += dt;
       rubberBand();
@@ -377,8 +380,8 @@
     }
 
     return {
-      T, track, rev, seed, cars, pickups, step,
-      ai: (i, dt = DT) => aiInput(cars[i], dt),      // i comandi che darebbe il computer: per i test
+      T, track, rev, seed, solo, cars, pickups, step,
+      ai: (i, dt = DT) => aiInput(cars.find((c) => c.i === i), dt),   // i comandi che darebbe il computer: per i test
       get time() { return time; },
       get over() { return over; },
       get best() { return best; },

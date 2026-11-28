@@ -96,8 +96,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Pausa automatica** quando un telefono si scollega a metà gara. *Medio · S*
 - **IA che evita le altre auto** invece di seguire solo la linea centrale con un offset fisso: un
   sorpasso vero (si sposta di lato se c'è qualcuno davanti). *Medio · M*
-- **Modalità a tempo** per giocare da soli: tre giri contro il fantasma, senza avversari (il
-  fantasma c'è già). *Medio · S*
 
 ---
 
@@ -159,9 +157,17 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Modalità a tempo contro il fantasma e avviso «contromano»: poco lavoro, ora che il fantasma c'è.
+2. Avviso «contromano» e griglia di partenza a rotazione: poco lavoro, si nota subito.
 
 ## Fatto
+
+- **Prova a tempo.** In sala d'attesa NITRO (sul telefono, Shift/Q da tastiera, X sul gamepad)
+  fa partire chi l'ha premuto da solo: 3 giri senza avversari, contro il fantasma del record. In
+  `sim.js` è `race({ solo })`, una gara con la sola auto di quel posto, in pole. I giri valgono
+  per i record come in coppa. Il telefono mostra il giro, il tempo del giro e il distacco dal
+  fantasma (il punto del giro del record più vicino all'auto); gli altri telefoni dicono di
+  guardare la TV. Nei risultati i 3 giri col distacco dal record; START riprova, NITRO passa alla
+  pista dopo.
 
 - **Passi fissi e interpolazione.** Prima l'avanzo di ogni fotogramma diventava un passo di
   fisica più corto: la gara cambiava col refresh della TV e non era più quella di `sim.js`. Ora i

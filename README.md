@@ -22,6 +22,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   (contano solo i giri di chi guida davvero, non del computer); il fantasma del record,
   un'auto trasparente, rifà quel giro insieme al giocatore più avanti
 - «ULTIMO GIRO!» a tutto schermo quando la prima auto entra nell'ultimo giro
+- prova a tempo: NITRO in sala d'attesa e si corre da soli contro il fantasma del record;
+  nei risultati START riprova, NITRO passa alla pista dopo
 - rimonta soft: chi guida ed è staccato accelera un po' di più, il computer molto
   davanti al primo giocatore rallenta; il computer usa il nitro per sorpassare,
   rimontare o nell'ultimo giro
@@ -55,6 +57,7 @@ un computer collegato alla TV) e segui i passi 2 e 3. Per provarlo in locale:
 | Retromarcia (prima frena) | ▼ RETRO | ↓ / S | B o LT |
 | Nitro | NITRO | Shift destro / Q | X o RB |
 | Partenza / pausa | START | Invio (pausa anche Esc) | Start |
+| Prova a tempo (in sala d'attesa) | NITRO | Shift destro / Q | X o RB |
 
 Serve Internet: il server pubblico di PeerJS presenta i telefoni alla TV, poi i
 comandi viaggiano diretti (WebRTC). Chi si scollega a metà gara ritrova la sua

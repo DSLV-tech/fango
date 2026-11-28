@@ -40,6 +40,8 @@
     .slot:not(.on) b { color: var(--dim); }
     .slot small { font-size: 1.5cqw; line-height: 1.1; }
     #lobby .go { margin: 2.2cqw 0 0; font-size: 3.4cqw; font-weight: 900; }
+    #lobby .solo { margin: .8cqw 0 0; font-size: 1.8cqw; font-weight: 700; color: var(--dim); }
+    #lobby .solo b { color: var(--ink); }
     #lobby .go b { display: inline-block; background: var(--warm); color: #2a1600; padding: 0 1cqw; border-radius: .7cqw; box-shadow: 0 .3cqw 0 #8a4a10; }
     #lobby .keys { margin: 1cqw 0 0; font-size: 1.15cqw; color: var(--dim); font-style: normal; }
     .join { text-align: center; }
@@ -111,6 +113,7 @@
         <div id="slots"></div>
         <p class="recs" id="recs"></p>
         <p class="go">Premi <b>START</b> sul telefono</p>
+        <p class="solo">o <b>NITRO</b> per una prova a tempo da solo, contro il fantasma del record</p>
         <p class="keys">O Invio sulla TV. I posti vuoti li guida il computer · Tastiera: frecce (↑ avanti, ↓ retro, Shift destro nitro) o W A S D (Q nitro) · Gamepad: A avanti, B retro, X nitro · In gara START o Esc mettono in pausa</p>
       </div>
       <div class="join">
@@ -144,7 +147,7 @@
   <script src="vendor/qrcode.js"></script>
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
-  <script src="sim.js?v=4"></script>
-  <script src="game.js?v=24"></script>
+  <script src="sim.js?v=5"></script>
+  <script src="game.js?v=26"></script>
 </body>
 </html>

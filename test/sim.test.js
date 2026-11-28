@@ -178,6 +178,18 @@ test("il record del giro lo batte solo chi guida davvero", async (t) => {
   });
 });
 
+test("prova a tempo: una sola auto, del suo posto, in pole; chiude i giri e fa i record", () => {
+  const r = Sim.race({ track: 1, rev: true, seed: 3, solo: 2 });
+  assert.deepEqual(r.cars.map((c) => c.i), [2]);
+  const pole = Sim.race({ track: 1, rev: true, seed: 3 }).cars[0];
+  assert.deepEqual([r.cars[0].x, r.cars[0].y], [pole.x, pole.y]);
+  const events = run(r, (r) => [null, null, r.ai(2)]);
+  assert.ok(r.over && r.cars[0].done && r.cars[0].place === 1);
+  assert.equal(ofType(events, "lap", 2).length, LAPS);
+  assert.ok(events.every((e) => e.i === undefined || e.i === 2), "eventi solo per l'auto in pista");
+  assert.ok(ofType(events, "record", 2).length > 0);
+});
+
 for (const [no, def] of TRACKS.entries()) {
   test(`${def.name} al contrario: stessa strada, zone negli stessi punti`, () => {
     const F = Sim.buildTrack(Sim.trackDef(no, false)), R = Sim.buildTrack(Sim.trackDef(no, true));
