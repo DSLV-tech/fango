@@ -24,6 +24,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   un'auto trasparente, rifà quel giro insieme al giocatore più avanti
 - «ULTIMO GIRO!» a tutto schermo quando la prima auto entra nell'ultimo giro
 - frecce verdi e rosse sui riquadri a ogni sorpasso
+- ogni auto ha il suo numero (quello sul tetto) su riquadri, risultati e telefono, e
+  un'etichetta sopra l'auto alla partenza: si riconosce anche senza distinguere rosso e verde
 - podio nei risultati coi primi tre, coriandoli, e la coppa per chi vince la coppa
 - avviso «contromano» sulla TV e sul telefono a chi va nel verso sbagliato
 - prova a tempo: NITRO in sala d'attesa e si corre da soli contro il fantasma del record;

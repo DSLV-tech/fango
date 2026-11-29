@@ -246,6 +246,10 @@
   // (su verde se ha guadagnato posizioni, giù rossa se le ha perse)
   const PLACE_HOLD = 0.3, PLACE_FLASH = 1.5;
   let shownPlace = [], placeSeen = [], placeFlash = [];
+  // etichetta col numero sopra l'auto: alla partenza (conto alla rovescia e primi TAG_START s) e per
+  // TAG_AFTER s dopo una rimessa in pista, quando bisogna ritrovare la propria auto
+  const TAG_START = 3, TAG_AFTER = 2.5;
+  let tagT = [0, 0, 0, 0];
   const wrong = (c) => wrongT[c.i] >= WRONG_AFTER;
 
   // prova a tempo: il posto che corre da solo contro il fantasma, null nella coppa.
@@ -261,7 +265,7 @@
     race = Sim.race({ track: trackNo, rev, solo, grid, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
     T = race.T; cars = race.cars; trialLaps = [];
     newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
-    shownPlace = []; placeSeen = []; placeFlash = [];
+    shownPlace = []; placeSeen = []; placeFlash = []; tagT = [0, 0, 0, 0];
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
     newSkid();
@@ -286,7 +290,7 @@
     bump: (e) => { sfx("bump", e.v); Net.rumble(e.i, 40); Net.rumble(e.j, 40); },
     spin: (e) => { Net.rumble(e.i, 120); burst(e.x, e.y, 8, "#e8e0d0", 50); sfx("sgommata"); },
     pick: (e) => { sfx("pick"); Net.rumble(e.i, 25); burst(e.x, e.y, 8, "#7fe0ff", 50); },
-    unstick: (e) => { burst(e.x, e.y, 10, T.def.dirt, 50); Net.rumble(e.i, 80); },
+    unstick: (e) => { burst(e.x, e.y, 10, T.def.dirt, 50); Net.rumble(e.i, 80); tagT[e.i] = TAG_AFTER; },
     lap: (e) => {
       if (e.n < LAPS) Net.rumble(e.i, 30);                           // l'ultimo giro vibra col traguardo
       // il primo che entra nell'ultimo giro lo annuncia a tutti
@@ -506,6 +510,27 @@
     ctx.globalAlpha = 1;
   }
 
+  // il numero dell'auto in un pallino del suo colore, con una punta verso l'auto (vedi tagT)
+  function drawTags() {
+    if (phase === "lobby" || phase === "results") return;
+    const start = phase === "count" ? 1 : Math.min(1, (TAG_START - race.time) / 0.5);
+    ctx.font = "900 7px 'Barlow Condensed', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    for (const c of cars) {
+      const a = Math.max(start, Math.min(1, tagT[c.i] / 0.5));
+      if (a <= 0) continue;
+      const { x, y, z } = pose(c), ty = y - z * 0.6 - 15;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#1a0e06";
+      ctx.beginPath(); ctx.moveTo(x - 2.5, ty + 4); ctx.lineTo(x + 2.5, ty + 4); ctx.lineTo(x, ty + 8); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, ty, 5.2, 0, 7); ctx.fill();
+      ctx.fillStyle = colorOf(c.i); ctx.beginPath(); ctx.arc(x, ty, 4.2, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#1a0e06"; ctx.lineWidth = 1.2; ctx.strokeText(c.i + 1, x, ty + 0.4);
+      ctx.fillStyle = "#fff"; ctx.fillText(c.i + 1, x, ty + 0.4);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!bg) { ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, cv.width, cv.height); return; }
@@ -524,6 +549,7 @@
     drawPhantom();
     for (const c of [...cars].sort((a, b) => a.z - b.z)) drawCar(c);
     drawSplashes(true);
+    drawTags();
   }
 
   // ------------------------------------------------------------ audio (sintetizzato)
@@ -679,6 +705,7 @@
       const kind = Net.kind(sl.i), pilot = Net.pilots[sl.i];
       el.innerHTML = `<i class="face"></i><b></b><small></small>`;
       el.querySelector("b").textContent = sl.name;
+      el.querySelector("b").prepend(numTag(sl.i));
       el.querySelector("small").textContent = !sl.src ? "guida il computer"
         : (sl.name === pilot ? "" : pilot + " · ") + { phone: "col telefono", kb: "da tastiera", pad: "col gamepad" }[kind] + (Net.input(sl.i) ? "" : " · scollegato");
       $("#slots").appendChild(el);
@@ -688,6 +715,9 @@
 
   // senza giocatore il posto ha il nome del suo pilota (net.js); il colore è dell'auto
   const nameOf = (i) => Net.slots[i].name;
+  // il numero dell'auto, come sul tetto (vedi .num in index.html)
+  const num = (i) => `<i class="num" style="--c:${colorOf(i)}">${i + 1}</i>`;
+  function numTag(i) { const n = document.createElement("i"); n.className = "num"; n.style.setProperty("--c", colorOf(i)); n.textContent = i + 1; return n; }
   const colorOf = (i) => Net.slots[i].color;
 
   let hudKey = "";
@@ -698,7 +728,7 @@
       const bar = Array.from({ length: Math.max(5, c.nitro) }, (_, k) => `<i${k < c.nitro ? ' class="on"' : ""}></i>`).join("");
       const f = placeFlash[c.i], arrow = f?.t > 0 ? (f.up ? "up" : "down") : "";
       return `<div class="p${wrong(c) ? " wrong" : ""}" style="--c:${colorOf(c.i)}"><b>${ord(shownPlace[c.i] ?? c.place)}`
-        + `${arrow ? `<sup class="${arrow}">${arrow === "up" ? "▲" : "▼"}</sup>` : ""}</b><span>${escape(nameOf(c.i))}</span>`
+        + `${arrow ? `<sup class="${arrow}">${arrow === "up" ? "▲" : "▼"}</sup>` : ""}</b><span>${num(c.i)}${escape(nameOf(c.i))}</span>`
         + `<small>${c.done ? fmt(c.time) : wrong(c) ? "contromano!" : `giro ${lap}/${LAPS}`}</small><em>nitro <u>${bar}</u></em></div>`;
     }).join("");
     if (rows !== hudKey) { ui.hud.innerHTML = rows; hudKey = rows; }
@@ -723,7 +753,7 @@
     podium.innerHTML = [1, 0, 2].map((k) => {
       const c = order[k];
       return `<div style="--c:${colorOf(c.i)};--p:${c.i};--top:${TOP[k]}">${cup && k === 0 ? '<i class="cup"></i>' : ""}`
-        + `<i class="face"></i><i class="step" style="--k:${k}"></i><span class="name">${escape(nameOf(c.i))}</span></div>`;
+        + `<i class="face"></i><i class="step" style="--k:${k}"></i><span class="name">${num(c.i)}${escape(nameOf(c.i))}</span></div>`;
     }).join("");
     confetti(cup ? 48 : 24);
   }
@@ -761,7 +791,7 @@
     $("#rtitle").textContent = lastRound() ? `${nameOf(top.i)} vince la coppa!` : `Vince ${nameOf(top.i)}!`;
     $("#rwin").style.setProperty("--p", top.i); $("#rwin").style.setProperty("--c", colorOf(top.i));
     $("#rlist").innerHTML = order.map((c, k) =>
-      `<li style="--c:${colorOf(c.i)};--p:${c.i}"><b>${ord(k + 1)}</b><i class="face"></i><span>${escape(nameOf(c.i))}</span>`
+      `<li style="--c:${colorOf(c.i)};--p:${c.i}"><b>${ord(k + 1)}</b><i class="face"></i><span>${num(c.i)}${escape(nameOf(c.i))}</span>`
       + `<small>${ord(c.place)} in gara · ${c.done ? fmt(c.time) : "non arrivato"}${c.best < Infinity ? ` · giro ${fmt(c.best)}` : ""}</small>`
       + `<strong>${cupPts[c.i]} pt<em>+${cupGain[c.i]}</em></strong></li>`).join("");
     $("#rrec").hidden = !newRecord;
@@ -899,7 +929,7 @@
       recFlash = Math.max(0, recFlash - dt);
       const inputs = Net.slots.map((sl) => Net.input(sl.i)), humans = Net.slots.map((sl) => Net.human(sl.i));
       for (const e of race.step(inputs, humans, dt)) FX[e.type](e);
-      for (const c of cars) { trail(c, dt); wrongWay(c, dt); placeChange(c, dt); }
+      for (const c of cars) { trail(c, dt); wrongWay(c, dt); placeChange(c, dt); tagT[c.i] = Math.max(0, tagT[c.i] - dt); }
       lastLapT = Math.max(0, lastLapT - dt);
       renderHud();
       if (race.over) toResults();

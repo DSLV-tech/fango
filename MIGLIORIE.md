@@ -53,8 +53,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   200 ms (no motion se `prefers-reduced-motion`). *Basso · S*
 - **Classifica dei record più ricca.** I primi 3 tempi per pista invece del solo migliore, così
   anche chi non batte il record entra in classifica. *Medio · S*
-- **Daltonismo.** Rosso e verde (Rocco e Tina) si confondono. Aggiungere il numero o il ritratto del
-  pilota sopra l'auto, o un disegno diverso sul tetto. *Medio · S*
 
 ## 3. Estetica — telefono
 
@@ -148,9 +146,16 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Daltonismo (Rocco e Tina) e semaforo di partenza di Gemini: si nota subito.
+2. Semaforo di partenza e fiamma del nitro di Gemini: si nota subito.
 
 ## Fatto
+
+- **Daltonismo.** Rossa e verde (Rocco e Tina) per un daltonico rosso-verde sono dello stesso
+  oliva. Il numero che Gemini ha dipinto sul tetto (1 rossa, 2 blu, 3 gialla, 4 verde) ora è il
+  segno di ogni auto ovunque: un pallino numerato del suo colore nei riquadri in gara, in sala
+  d'attesa, nei risultati, sul podio e sul telefono, e un'etichetta col numero sopra le auto
+  durante il conto alla rovescia, nei primi 3 s e per 2,5 s dopo una rimessa in pista. Provato
+  con un filtro che simula la deuteranopia.
 
 - **Podio nei risultati.** Gemini ha disegnato i tre gradini, la coppa e i coriandoli
   (`img/podio.webp`: gradini 1, 2, 3 e coppa in 4 celle uguali, appoggiati sul fondo;

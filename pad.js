@@ -67,6 +67,10 @@
         document.documentElement.style.setProperty("--c", d.you.color);
         if (Number.isInteger(d.you.slot) && d.you.slot >= 0 && d.you.slot < 4) document.documentElement.style.setProperty("--p", d.you.slot);   // il ritratto del pilota
         $("#me").textContent = String(d.you.name || "").slice(0, 12);
+        // il numero della sua auto, come sul tetto: per chi non distingue i colori
+        if (Number.isInteger(d.you.slot) && d.you.slot >= 0 && d.you.slot < 4) {
+          const n = document.createElement("i"); n.className = "num"; n.textContent = d.you.slot + 1; $("#me").prepend(n);
+        }
         useFast = d.you.fast === 1;               // una TV con la pagina vecchia legge solo il canale di PeerJS
       }
       if (d.full) say("La gara è piena (4 piloti).");

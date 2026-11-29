@@ -45,6 +45,11 @@
       display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 12px; background: var(--c); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 45%, #000); }
     .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px 12px 2px 4px; border-radius: 9px; background: rgba(40,8,4,.55); }
     .who .face { width: 34px; border-radius: 7px; background-color: rgba(0,0,0,.25); }
+    /* il numero dell'auto, lo stesso dipinto sul tetto (1 rossa, 2 blu, 3 gialla, 4 verde): chi non
+       distingue il rosso dal verde riconosce la sua auto dal numero */
+    .num { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: .3em; border-radius: 50%; vertical-align: .05em;
+      background: var(--c); border: .12em solid #1a0e06; color: #fff; font-size: .8em; font-style: normal; font-weight: 900; line-height: 1;
+      -webkit-text-stroke: .06em #1a0e06; paint-order: stroke fill; }
     #me { font-size: 22px; font-weight: 800; white-space: nowrap; }
     #hud { margin-left: auto; font-size: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .btns { display: flex; gap: 8px; align-items: center; }
@@ -127,6 +132,6 @@
   <div id="turn">Gira il telefono in orizzontale ⟲</div>
 
   <script src="vendor/peerjs.min.js"></script>
-  <script src="pad.js?v=9"></script>
+  <script src="pad.js?v=10"></script>
 </body>
 </html>
