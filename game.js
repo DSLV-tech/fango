@@ -238,6 +238,10 @@
   const recKey = (no) => TRACKS[no].name + (rev ? " ↺" : "");
   let newRecord = null, recFlash = 0;     // il record battuto in questa gara
   let lastLapSeen = false, lastLapT = 0;  // «ULTIMO GIRO!»: già annunciato, e per quanto resta a video
+  // contromano: da quanto un'auto di chi guida va nel verso sbagliato (avviso oltre WRONG_AFTER s)
+  const WRONG_AFTER = 1;
+  let wrongT = [0, 0, 0, 0];
+  const wrong = (c) => wrongT[c.i] >= WRONG_AFTER;
 
   // prova a tempo: il posto che corre da solo contro il fantasma, null nella coppa.
   // Si parte col NITRO dalla sala d'attesa; i giri valgono per i record come in coppa.
@@ -248,7 +252,7 @@
     // un seme nuovo a ogni gara: il computer non guida mai due volte uguale
     race = Sim.race({ track: trackNo, rev, solo, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
     T = race.T; cars = race.cars; trialLaps = [];
-    newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0;
+    newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
     bg = paintTrack(T);
     newSkid();
     parts = []; splashes = [];
@@ -307,6 +311,19 @@
       part(c.x - fx * 8, c.y - fy * 8, -c.vx * 0.2 + rnd(25), -c.vy * 0.2 + rnd(25), col, 0.5 + Math.random() * 0.4, 1.5 + Math.random() * 2);
     }
     if (c.boost > 0) part(c.x - fx * 9, c.y - fy * 9, -fx * 60 + rnd(10), -fy * 60 + rnd(10), Math.random() < 0.5 ? "#ffd04a" : "#ff6a2a", 0.25, 2);
+  }
+
+  // contromano: muso e moto entrambi contro il verso della pista. Chi fa retromarcia per
+  // disincastrarsi (muso giusto, moto all'indietro) o gira in un testacoda no; in aria il
+  // conto si ferma. Si azzera appena si torna nel verso giusto.
+  function wrongWay(c, dt) {
+    if (c.done || !Net.human(c.i)) { wrongT[c.i] = 0; return; }
+    if (c.z > 0.5 || c.spin > 0) return;
+    const tx = T.tx[c.idx], ty = T.ty[c.idx];
+    const along = c.vx * tx + c.vy * ty, facing = Math.cos(c.a) * tx + Math.sin(c.a) * ty;
+    const was = wrong(c);
+    wrongT[c.i] = along < -15 && facing < -0.3 ? wrongT[c.i] + dt : 0;
+    if (wrong(c) && !was) { Net.rumble(c.i, 250); sfx("contromano"); }
   }
 
   // ------------------------------------------------------------ particelle (solo disegno: Math.random va bene)
@@ -568,6 +585,7 @@
       ghiaia: () => noise(0.14, 0.12 * k, 3200, { q: 1.2, to: 1800 }),
       sgommata: () => screech(0.55, 0.07),
       record: () => [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => tone(f, 0.12, "square", 0.09), k * 70)),
+      contromano: () => [330, 247].forEach((f, k) => setTimeout(() => tone(f, 0.16, "square", 0.1), k * 170)),
       ultimo: () => [659, 659, 880].forEach((f, k) => setTimeout(() => tone(f, k < 2 ? 0.1 : 0.3, "square", 0.1), k * 130)),
       finish: () => [523, 659, 784, 1046].forEach((f, k) => setTimeout(() => tone(f, 0.18, "square", 0.1), k * 110)),
     })[name]?.();
@@ -656,8 +674,8 @@
     const rows = cars.map((c) => {
       const lap = Math.max(1, Math.min(LAPS, c.lap + 1));
       const bar = Array.from({ length: Math.max(5, c.nitro) }, (_, k) => `<i${k < c.nitro ? ' class="on"' : ""}></i>`).join("");
-      return `<div class="p" style="--c:${colorOf(c.i)}"><b>${ord(c.place)}</b><span>${escape(nameOf(c.i))}</span>`
-        + `<small>${c.done ? fmt(c.time) : `giro ${lap}/${LAPS}`}</small><em>nitro <u>${bar}</u></em></div>`;
+      return `<div class="p${wrong(c) ? " wrong" : ""}" style="--c:${colorOf(c.i)}"><b>${ord(c.place)}</b><span>${escape(nameOf(c.i))}</span>`
+        + `<small>${c.done ? fmt(c.time) : wrong(c) ? "contromano!" : `giro ${lap}/${LAPS}`}</small><em>nitro <u>${bar}</u></em></div>`;
     }).join("");
     if (rows !== hudKey) { ui.hud.innerHTML = rows; hudKey = rows; }
     const r = records[recKey(trackNo)];
@@ -778,6 +796,7 @@
         : `${ord(c.place)} · ${lap}`;
       // in gara il telefono mostra in grande posizione e distacco
       const big = phase !== "race" && phase !== "pause" ? null
+        : wrong(c) ? { pos: "!", gap: "CONTROMANO! Gira l'auto", lap: "" }
         : solo !== null ? { pos: `${Math.max(1, Math.min(LAPS, c.lap + 1))}/${LAPS}`, gap: trialGap(c), lap: c.done ? fmt(c.time) : fmt(c.maxLap >= 0 ? race.time - c.lapT : 0) }
         : { pos: ord(c.place), gap: gapText(c), lap: c.done ? "" : lap };
       Net.hud(c.i, text, c.nitro, big);
@@ -830,7 +849,7 @@
       recFlash = Math.max(0, recFlash - dt);
       const inputs = Net.slots.map((sl) => Net.input(sl.i)), humans = Net.slots.map((sl) => Net.human(sl.i));
       for (const e of race.step(inputs, humans, dt)) FX[e.type](e);
-      for (const c of cars) trail(c, dt);
+      for (const c of cars) { trail(c, dt); wrongWay(c, dt); }
       lastLapT = Math.max(0, lastLapT - dt);
       renderHud();
       if (race.over) toResults();

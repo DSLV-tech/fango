@@ -56,6 +56,9 @@
     #hud { position: absolute; left: 0; right: 0; top: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; padding: 1.2cqw 2cqw; pointer-events: none; }
     #hud .p { background: var(--panel); border-left: .6cqw solid var(--c); border-radius: .4cqw; padding: .5cqw 1.1cqw .6cqw; font-style: italic;
       display: grid; grid-template-columns: auto 1fr; column-gap: 1.2cqw; align-items: center; box-shadow: 0 .3cqw .8cqw rgba(0,0,0,.4); }
+    #hud .p.wrong { background: #b3261e; animation: flash .3s steps(2) infinite; }
+    #hud .p.wrong small { color: #fff; font-weight: 900; }
+    @media (prefers-reduced-motion: reduce) { #hud .p.wrong { animation: none; } }
     #hud .p b { font-size: 4cqw; font-weight: 900; line-height: .9; }
     #hud .p span { font-size: 2.4cqw; font-weight: 900; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #hud .p small { font-size: 1.3cqw; text-transform: uppercase; color: var(--dim); }
@@ -148,6 +151,6 @@
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
   <script src="sim.js?v=5"></script>
-  <script src="game.js?v=26"></script>
+  <script src="game.js?v=28"></script>
 </body>
 </html>

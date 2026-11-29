@@ -22,6 +22,7 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   (contano solo i giri di chi guida davvero, non del computer); il fantasma del record,
   un'auto trasparente, rifà quel giro insieme al giocatore più avanti
 - «ULTIMO GIRO!» a tutto schermo quando la prima auto entra nell'ultimo giro
+- avviso «contromano» sulla TV e sul telefono a chi va nel verso sbagliato
 - prova a tempo: NITRO in sala d'attesa e si corre da soli contro il fantasma del record;
   nei risultati START riprova, NITRO passa alla pista dopo
 - rimonta soft: chi guida ed è staccato accelera un po' di più, il computer molto

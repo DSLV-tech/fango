@@ -51,8 +51,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Semaforo di partenza** disegnato da Gemini al posto del 3-2-1 di solo testo. *Medio · S*
 - **Cambi di posizione.** Freccia verde o rossa per un attimo sul riquadro del giocatore che
   sorpassa o viene sorpassato. *Medio · S*
-- **Avviso «contromano»** quando un'auto va nel verso sbagliato per più di un secondo (utile ora che
-  ci sono le piste al contrario). *Medio · S*
 - **Podio nei risultati.** Le tre auto sul podio, coriandoli, la coppa disegnata da Gemini a fine
   coppa. *Alto · M*
 - **Transizioni tra le schermate.** Oggi `show()` accende e spegne di colpo; una dissolvenza di
@@ -157,9 +155,16 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Avviso «contromano» e griglia di partenza a rotazione: poco lavoro, si nota subito.
+2. Griglia di partenza a rotazione e cambi di posizione sul riquadro: poco lavoro, si nota subito.
 
 ## Fatto
+
+- **Avviso «contromano».** Se l'auto di chi guida va nel verso sbagliato per più di un secondo
+  (muso e moto entrambi contro il verso della pista), il suo riquadro sulla TV diventa rosso e
+  lampeggia con «contromano!», suona un doppio bip che scende e il telefono vibra e mostra in
+  grande «CONTROMANO! Gira l'auto». La retromarcia per disincastrarsi (muso nel verso giusto) e i
+  testacoda non lo fanno scattare; si spegne appena si torna nel verso giusto. Niente lampeggio
+  con `prefers-reduced-motion`.
 
 - **Prova a tempo.** In sala d'attesa NITRO (sul telefono, Shift/Q da tastiera, X sul gamepad)
   fa partire chi l'ha premuto da solo: 3 giri senza avversari, contro il fantasma del record. In
