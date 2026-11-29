@@ -147,6 +147,14 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Fatto
 
+- **Auto bloccate nelle curve a V.** Tre curve di Cava Rossa avevano un raggio di 15-17 px su una
+  mezza larghezza di 25: il bordo interno si ripiegava in una punta dove il muso si incastrava. Ora
+  `buildTrack` ammorbidisce la linea centrale dove curva più stretta della mezza larghezza (+3 px),
+  solo lì e in modo simmetrico, quindi disegno e fisica cambiano insieme e il verso contrario resta
+  la stessa strada. Cava Rossa si accorcia di circa 100 px: i suoi record vecchi valgono su una
+  pista un po' più lunga. In più il computer, davanti alle V, aveva una velocità limite negativa e
+  smetteva di dare gas: ora ha un minimo. Su Cava Rossa il tempo di auto quasi ferme passa da 7-10 s
+  a 0,2-1 s per gara, e le rimesse in pista da 8 su 40 gare a nessuna.
 - **Semaforo di partenza e fiamma del nitro di Gemini.** Il conto alla rovescia è il semaforo
   (`img/semaforo.webp`, 6 stati: spento, 1-2-3 rosse, verde, verde col lampo del via, scalati e
   appoggiati sulla stessa traversa perché Gemini li aveva disegnati di misure diverse), con «VIA!»

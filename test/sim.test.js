@@ -178,6 +178,32 @@ test("il record del giro lo batte solo chi guida davvero", async (t) => {
   });
 });
 
+for (const where of EVERY_TRACK) {
+  test(`${label(where)}: nessuna curva più stretta della mezza larghezza della strada`, () => {
+    // più stretta, il bordo interno si ripiega in una punta dove il muso si incastra
+    const T = Sim.buildTrack(Sim.trackDef(where.track, where.rev));
+    let min = Infinity, at = -1;
+    for (let i = 0; i < T.N; i++) { const R = Sim.radius(T.x, T.y, T.N, i); if (R < min) { min = R; at = i; } }
+    assert.ok(min >= T.hw + 2, `raggio ${min.toFixed(1)} al punto ${at}, mezza larghezza ${T.hw}`);
+  });
+}
+
+test("a Cava Rossa il computer non si pianta nelle curve a V", () => {
+  // prima: 7-10 s per gara di auto quasi ferme davanti alle V, con rimesse in pista
+  for (const rev of [false, true]) {
+    let still = 0;
+    const SEEDS = 6;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const r = Sim.race({ track: 0, rev, seed });
+      while (!r.over && r.time < 200) {
+        if (ofType(r.step([]), "unstick").length) assert.fail(`rimessa in pista (seme ${seed}${rev ? ", al contrario" : ""})`);
+        if (r.time > 3) for (const c of r.cars) if (!c.done && Math.hypot(c.vx, c.vy) < 12) still += Sim.DT;
+      }
+    }
+    assert.ok(still / SEEDS < 3, `${(still / SEEDS).toFixed(2)} s per gara quasi ferme${rev ? " al contrario" : ""}`);
+  }
+});
+
 test("griglia in un altro ordine: ogni posto parte dalla casella data e tiene la sua auto", () => {
   const plain = Sim.race({ track: 0, seed: 9 }), turned = Sim.race({ track: 0, seed: 9, grid: [3, 1, 0, 2] });
   assert.deepEqual(turned.cars.map((c) => c.i), [3, 1, 0, 2]);

@@ -52,11 +52,8 @@
     const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
     return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
   }
-  function buildTrack(def) {
-    const P = def.pts, n = P.length, dense = [];
-    for (let i = 0; i < n; i++)
-      for (let k = 0; k < 30; k++) dense.push(catmull(P[(i - 1 + n) % n], P[i], P[(i + 1) % n], P[(i + 2) % n], k / 30));
-    // ricampionata a passo costante
+  // linea chiusa ricampionata a passo costante (circa STEP px)
+  function resample(dense) {
     const cum = [0];
     for (let i = 1; i <= dense.length; i++) { const a = dense[i - 1], b = dense[i % dense.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
     const total = cum[cum.length - 1], N = Math.floor(total / STEP);
@@ -68,6 +65,46 @@
       const u = (d - cum[j]) / (cum[j + 1] - cum[j] || 1), a = dense[j], b = dense[(j + 1) % dense.length];
       x[i] = a[0] + (b[0] - a[0]) * u; y[i] = a[1] + (b[1] - a[1]) * u;
     }
+    return { x, y, total, N };
+  }
+
+  // raggio di curvatura al punto i: il cerchio per i-K, i, i+K
+  const K = 4;
+  function radius(x, y, N, i) {
+    const a = (i - K + N) % N, b = (i + K) % N;
+    const ab = Math.hypot(x[b] - x[a], y[b] - y[a]), ai = Math.hypot(x[i] - x[a], y[i] - y[a]), ib = Math.hypot(x[b] - x[i], y[b] - y[i]);
+    const area2 = Math.abs((x[i] - x[a]) * (y[b] - y[a]) - (y[i] - y[a]) * (x[b] - x[a]));
+    return area2 < 1e-6 ? Infinity : ab * ai * ib / (2 * area2);
+  }
+  // Una curva più stretta della mezza larghezza fa ripiegare il bordo interno su sé stesso: una
+  // punta in cui il muso si incastra (succedeva in tre curve a V di Cava Rossa, raggio 15 su 25).
+  // Lì la linea centrale si ammorbidisce, solo attorno a quei punti e con aggiornamenti
+  // simmetrici, così il verso contrario dà la stessa strada; il traguardo non è mai in curva.
+  function relax(x, y, rmin) {
+    const N = x.length;
+    for (let it = 0; it < 400; it++) {
+      const hot = [];
+      for (let i = 0; i < N; i++) if (radius(x, y, N, i) < rmin) hot.push(i);
+      if (!hot.length) break;
+      const nx = Float32Array.from(x), ny = Float32Array.from(y), done = new Set();
+      for (const i of hot) for (let o = -K; o <= K; o++) {
+        const j = (i + o + N) % N;
+        if (done.has(j)) continue;
+        done.add(j);
+        const p = (j - 1 + N) % N, q = (j + 1) % N;
+        nx[j] = x[j] + 0.5 * ((x[p] + x[q]) / 2 - x[j]); ny[j] = y[j] + 0.5 * ((y[p] + y[q]) / 2 - y[j]);
+      }
+      x.set(nx); y.set(ny);
+    }
+  }
+
+  function buildTrack(def) {
+    const P = def.pts, n = P.length, dense = [];
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 30; k++) dense.push(catmull(P[(i - 1 + n) % n], P[i], P[(i + 1) % n], P[(i + 2) % n], k / 30));
+    const first = resample(dense);
+    relax(first.x, first.y, def.w / 2 + 3);
+    const { x, y, total, N } = resample(Array.from(first.x, (v, i) => [v, first.y[i]]));
     const tx = new Float32Array(N), ty = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       const a = (i - 1 + N) % N, b = (i + 1) % N, dx = x[b] - x[a], dy = y[b] - y[a], l = Math.hypot(dx, dy) || 1;
@@ -163,7 +200,9 @@
       const speed = Math.hypot(c.vx, c.vy);
       // curva stretta più avanti: si alza il piede
       const far = (c.idx + 28) % T.N, bend = Math.abs(Math.atan2(T.tx[c.idx] * T.ty[far] - T.ty[c.idx] * T.tx[far], T.tx[c.idx] * T.tx[far] + T.ty[c.idx] * T.ty[far]));
-      const limit = (190 - bend * 75) * c.ai.skill * c.rubber;
+      // nelle curve a V la curva supera i 2,5 rad: senza un minimo il limite diventava negativo
+      // e il computer si fermava davanti alla curva senza più dare gas
+      const limit = Math.max(55, 190 - bend * 75) * c.ai.skill * c.rubber;
       const straight = bend < 0.25 && Math.abs(da) < 0.2;
       // nitro con un motivo: un'auto poco davanti da passare, un distacco da recuperare,
       // o l'ultimo giro per non portarsi a casa le bombolette. Mai mentre si lascia rientrare il gruppo.
@@ -390,5 +429,5 @@
     };
   }
 
-  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, TRACKS, trackDef, buildTrack, locate, rng, race };
+  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, TRACKS, trackDef, buildTrack, radius, locate, rng, race };
 });
