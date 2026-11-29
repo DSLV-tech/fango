@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "fango", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "fango", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -295,7 +295,7 @@
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
     newSkid();
-    parts = []; splashes = [];
+    parts = []; splashes = []; dizzy = [];
     mud = [0, 0, 0, 0];
     dirt = [];
     for (const c of cars) dirt[c.i] = dirtOf(race.seed + c.i * 7919);
@@ -314,7 +314,7 @@
     enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia"][e.s], e.v); },
     wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 6, "#e8e0d0", 40); },
     bump: (e) => { sfx("bump", e.v); Net.rumble(e.i, 40); Net.rumble(e.j, 40); },
-    spin: (e) => { Net.rumble(e.i, 120); burst(e.x, e.y, 8, "#e8e0d0", 50); sfx("sgommata"); },
+    spin: (e) => { Net.rumble(e.i, 120); spinFx(e); sfx("sgommata"); },
     pick: (e) => { sfx("pick"); Net.rumble(e.i, 25); burst(e.x, e.y, 8, "#7fe0ff", 50); },
     unstick: (e) => { burst(e.x, e.y, 10, T.def.dirt, 50); Net.rumble(e.i, 80); tagT[e.i] = TAG_AFTER; },
     lap: (e) => {
@@ -448,7 +448,7 @@
   function splash(e) {
     if (!ART.spruzzi) return;
     const k = Math.min(1.5, e.v / 110), any = (first) => first + ((Math.random() * 2) | 0);
-    const add = (cell, x, y, ang, from, to, life, over, tip = false) => splashes.push({ cell, x, y, ang, from, to, life, over, tip, t: 0 });
+    const add = (cell, x, y, ang, from, to, life, over, tip = false) => splashes.push({ art: "spruzzi", cell, x, y, ang, from, to, life, over, tip, t: 0 });
     add(any(0), e.x, e.y, Math.random() * 7, 6, 16 + 16 * k, 0.7, false);
     add(any(4), e.x, e.y, Math.random() * 7, 8, 12 + 12 * k, 0.4, true);
     add(any(6), e.x, e.y, Math.random() * 7, 6, 12 + 10 * k, 0.5, true);
@@ -467,7 +467,51 @@
       const u = p.t / p.life, size = p.from + (p.to - p.from) * (1 - (1 - u) * (1 - u));   // si apre in fretta, poi rallenta
       ctx.globalAlpha = 0.9 * Math.min(1, 2.2 * (1 - u));
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
-      ctx.drawImage(ART.spruzzi, (p.cell % 4) * CELL, (p.cell >> 2) * CELL, CELL, CELL, p.tip ? -size * 0.03 : -size / 2, -size / 2, size, size);
+      ctx.drawImage(ART[p.art], (p.cell % 4) * CELL, (p.cell >> 2) * CELL, CELL, CELL, p.tip ? -size * 0.03 : -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ------------------------------------------------------------ testacoda
+  // testacoda.webp di Gemini, 8 celle da 160 px: 0-1 vortice di polvere ad anello (centro vuoto),
+  // 2-5 sbuffi di polvere, 6-7 giro di stelline. Al testacoda: sbuffi che si aprono dove l'auto è
+  // stata colpita (con gli spruzzi, che si fermano in pausa), un vortice sotto l'auto che gira nel
+  // suo verso e la segue, e le stelline che le ruotano sopra ancora un po' dopo.
+  const VORTEX_LIFE = 0.8, STARS_LIFE = 1.4;
+  let dizzy = [];
+  function spinFx(e) {
+    if (!ART.testacoda) return;
+    const c = carOf(e.i);
+    for (let k = 0; k < 4; k++)
+      splashes.push({ art: "testacoda", cell: 2 + ((Math.random() * 4) | 0), x: e.x + rnd(4), y: e.y + rnd(4), ang: Math.random() * 7,
+        from: 4, to: 9 + Math.random() * 6, life: 0.5 + Math.random() * 0.3, over: false, tip: false, t: 0 });
+    dizzy = dizzy.filter((d) => d.i !== e.i);
+    dizzy.push({ i: e.i, t: 0, dir: Math.sign(c?.spinV || 1), v: (Math.random() * 2) | 0 });
+  }
+  function updateDizzy(dt) { dizzy = dizzy.filter((d) => (d.t += dt) < STARS_LIFE); }
+  // fade: sale in 0,1 s, scende negli ultimi 0,3
+  const fade = (t, life) => Math.max(0, Math.min(1, t / 0.1, (life - t) / 0.3));
+  function drawVortex() {
+    for (const d of dizzy) {
+      const c = carOf(d.i);
+      if (!c || d.t >= VORTEX_LIFE) continue;
+      const { x, y } = pose(c), size = CAR_SIZE * (1.5 + 0.4 * d.t / VORTEX_LIFE);
+      ctx.globalAlpha = 0.85 * fade(d.t, VORTEX_LIFE);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(d.dir * d.t * 9);
+      ctx.drawImage(ART.testacoda, d.v * CELL, 0, CELL, CELL, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawStars() {
+    for (const d of dizzy) {
+      const c = carOf(d.i);
+      if (!c) continue;
+      const { x, y, z } = pose(c), size = CAR_SIZE * 0.85;
+      ctx.globalAlpha = fade(d.t, STARS_LIFE);
+      ctx.save(); ctx.translate(x, y - z * 0.6 - 8);       // sopra la «testa», come nei cartoni ctx.rotate(d.dir * d.t * 5);
+      ctx.drawImage(ART.testacoda, (2 + d.v) * CELL, CELL, CELL, CELL, -size / 2, -size / 2, size, size);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -590,8 +634,10 @@
     for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life / p.max * 1.5); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
     ctx.globalAlpha = 1;
     drawPhantom();
+    drawVortex();
     for (const c of [...cars].sort((a, b) => a.z - b.z)) drawCar(c);
     drawSplashes(true);
+    drawStars();
     drawTags();
   }
 
@@ -995,7 +1041,7 @@
         else if (resultsTimer <= 0) toLobby();
       }
     }
-    if (phase !== "pause") { updateParts(dt); updateSplashes(dt); }     // in pausa si ferma anche la polvere
+    if (phase !== "pause") { updateParts(dt); updateSplashes(dt); updateDizzy(dt); }     // in pausa si ferma anche la polvere
     lastLapEl.hidden = !(phase === "race" && lastLapT > 0);
     phoneHud(dt);
     engineSound(); surfaceSound(dt);

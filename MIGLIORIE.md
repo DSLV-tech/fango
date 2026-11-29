@@ -11,8 +11,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ### Auto
 - **Rollio e beccheggio finti.** Leggera deformazione dello sprite in curva e in frenata
   (scala 0,97 sull'asse laterale, spostamento di 1 px): dà peso alle auto. *Medio · S*
-- **Testacoda leggibile.** Durante lo `spin` aggiungere stelline o un cerchio di polvere attorno
-  all'auto e un suono di sgommata: oggi si vede solo l'auto che ruota. *Medio · S*
 - **Ripartenza con un gancio.** Quando un'auto incastrata viene rimessa in pista (`unstick`),
   un'animazione breve (gru, elicottero o una mano dall'alto, da Gemini) invece del lampeggio. *Basso · M*
 
@@ -140,9 +138,16 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Testacoda leggibile: stelline o polvere attorno all'auto che gira.
+2. Particelle a sprite: gli sbuffi di polvere del testacoda (`testacoda.webp`, celle 2-5) possono
+   sostituire i quadratini della polvere normale e degli atterraggi.
 
 ## Fatto
+
+- **Testacoda leggibile.** Gemini ha disegnato vortici di polvere, sbuffi e stelline
+  (`img/testacoda.webp`, 8 celle da 160 px). Al testacoda gli sbuffi si aprono dove l'auto è stata
+  colpita, un vortice di polvere le gira sotto nel suo verso e la segue per 0,8 s, e un giro di
+  stelline le ruota sopra la «testa» per 1,4 s. Con la sgommata che c'era già. Gli spruzzi
+  d'acqua e gli sbuffi ora usano lo stesso codice, con l'immagine scelta per ognuno.
 
 - **Il computer riparte da solo dopo un testacoda contro il bordo.** Da fermo girava il muso verso
   la pista, poi dopo 0,8 s faceva retromarcia sterzando «al contrario»; ma la fisica inverte lo
