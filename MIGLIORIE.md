@@ -9,9 +9,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## 1. Estetica — in pista
 
 ### Auto
-- **Ombra vera dell'auto.** Oggi è un rettangolo arrotondato (`drawCar` in game.js). Un'ombra
-  ricavata dallo sprite (silhouette scurita e sfocata, calcolata una volta) è molto più credibile,
-  soprattutto nei salti. *Medio · S*
 - **Rollio e beccheggio finti.** Leggera deformazione dello sprite in curva e in frenata
   (scala 0,97 sull'asse laterale, spostamento di 1 px): dà peso alle auto. *Medio · S*
 - **Testacoda leggibile.** Durante lo `spin` aggiungere stelline o un cerchio di polvere attorno
@@ -143,9 +140,15 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Ombra vera delle auto e testacoda leggibile: si nota subito.
+2. Testacoda leggibile e recupero del computer dopo un testacoda contro il bordo (oggi gira sul
+   posto a singhiozzo anche per 6 s: una manovra in retromarcia provata in fretta peggiorava tutto).
 
 ## Fatto
+
+- **Ombra vera delle auto.** Al posto del rettangolo, la sagoma di ogni auto annerita e sfocata,
+  calcolata una volta al caricamento. La sfocatura è un rimpicciolimento seguito da un
+  ingrandimento, quindi va anche sui browser delle TV senza `ctx.filter`. In aria l'ombra si
+  allontana e schiarisce.
 
 - **Auto bloccate nelle curve a V.** Tre curve di Cava Rossa avevano un raggio di 15-17 px su una
   mezza larghezza di 25: il bordo interno si ripiegava in una punta dove il muso si incastrava. Ora

@@ -54,6 +54,26 @@
   })));
   const CELL = 160;
 
+  // ombra di ogni auto: la sua sagoma (auto.webp) annerita e sfocata, calcolata una volta. La
+  // sfocatura è un rimpicciolimento e un ingrandimento con lo smoothing, che va anche sui browser
+  // delle TV senza ctx.filter. Il bordo SHADOW_PAD lascia spazio alla sfumatura.
+  const SHADOW_PAD = 16, shadows = [];
+  function makeShadows() {
+    if (!ART.auto) return;
+    const full = CELL + 2 * SHADOW_PAD, small = Math.round(full / 6);
+    for (let i = 0; i < 4; i++) {
+      const sil = document.createElement("canvas"); sil.width = sil.height = full;
+      const g = sil.getContext("2d");
+      g.drawImage(ART.auto, i * CELL, 0, CELL, CELL, SHADOW_PAD, SHADOW_PAD, CELL, CELL);
+      g.globalCompositeOperation = "source-in"; g.fillStyle = "#000"; g.fillRect(0, 0, full, full);
+      const lo = document.createElement("canvas"); lo.width = lo.height = small;
+      const lg = lo.getContext("2d"); lg.imageSmoothingQuality = "high"; lg.drawImage(sil, 0, 0, small, small);
+      const out = document.createElement("canvas"); out.width = out.height = full;
+      const og = out.getContext("2d"); og.imageSmoothingQuality = "high"; og.drawImage(lo, 0, 0, full, full);
+      shadows[i] = out;
+    }
+  }
+
   function paintTrack(T) {
     const c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
     const g = c.getContext("2d"); g.scale(S, S);
@@ -471,10 +491,15 @@
   function drawCar(c) {
     const { x, y, a, z: lift } = pose(c);
     if (c.ghost > 0) ctx.globalAlpha = Math.sin(c.ghost * 25) > 0 ? 0.35 : 0.8;   // appena rimessa in pista
-    // ombra
+    // ombra: la sagoma dell'auto, più lontana e più tenue quanto più l'auto è in aria
+    const ga = ctx.globalAlpha;
     ctx.save(); ctx.translate(x + 2 + lift * 0.35, y + 3 + lift * 0.5); ctx.rotate(a);
-    ctx.fillStyle = `rgba(0,0,0,${0.4 - Math.min(0.25, lift / 120)})`;
-    ctx.beginPath(); ctx.roundRect(-9.5, -6, 19, 12, 3); ctx.fill(); ctx.restore();
+    ctx.globalAlpha = ga * (0.5 - Math.min(0.3, lift / 100));
+    if (shadows[c.i]) {
+      const sz = CAR_SIZE * (CELL + 2 * SHADOW_PAD) / CELL;
+      ctx.rotate(-Math.PI / 2); ctx.drawImage(shadows[c.i], -sz / 2, -sz / 2, sz, sz);
+    } else { ctx.fillStyle = "#000"; ctx.beginPath(); ctx.roundRect(-9.5, -6, 19, 12, 3); ctx.fill(); }
+    ctx.restore(); ctx.globalAlpha = ga;
 
     ctx.save(); ctx.translate(x, y - lift * 0.6); ctx.rotate(a);
     const k = 1 + lift / 90; ctx.scale(k, k);
@@ -993,5 +1018,5 @@
   window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
     get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, start: () => toCount() };
 
-  loadArt().then(() => { toLobby(); requestAnimationFrame(frame); });
+  loadArt().then(() => { makeShadows(); toLobby(); requestAnimationFrame(frame); });
 })();
