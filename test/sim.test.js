@@ -188,6 +188,59 @@ for (const where of EVERY_TRACK) {
   });
 }
 
+for (const where of EVERY_TRACK) {
+  test(`${label(where)}: ogni auto avanza sulla sua strada, senza salti su un altro tratto`, () => {
+    // a Crocevia la strada passa due volte dall'incrocio: lì un'auto non deve finire
+    // sull'altro ramo, né girarci sopra. Un passo di fisica è meno di STEP px; all'interno di
+    // una curva il punto più vicino corre più dell'auto, ma di pochi punti, mentre un altro
+    // tratto è decine di punti più in là. Solo la rimessa in pista sposta l'auto di più
+    const r = Sim.race({ ...where, seed: 2024 }), { N } = r.T;
+    while (!r.over && r.time < 300) {
+      const before = r.cars.map((c) => c.idx);
+      const moved = ofType(r.step([]), "unstick").map((e) => e.i);
+      r.cars.forEach((c, k) => {
+        if (moved.includes(c.i)) return;
+        const d = Math.abs(c.idx - before[k]);
+        assert.ok(Math.min(d, N - d) <= 10, `auto ${c.i} dal punto ${before[k]} al ${c.idx} in un passo`);
+      });
+    }
+    assert.ok(r.cars.every((c) => c.done));
+  });
+}
+
+// l'incrocio di una pista a otto: i due punti più vicini tra quelli lontani nel giro
+function crossing(T) {
+  let X = { d: Infinity };
+  for (let i = 0; i < T.N; i++) for (let j = i + 40; j <= i + T.N - 40; j++) {
+    const d = Math.hypot(T.x[i] - T.x[j], T.y[i] - T.y[j]);
+    if (d < X.d) X = { i, j, d };
+  }
+  return X;
+}
+
+test("Crocevia: chi arriva di traverso all'incrocio fa un testacoda, e ognuno resta sulla sua strada", () => {
+  const track = TRACKS.findIndex((d) => d.name === "Crocevia"), GO = { s: 0, g: 1, r: 0, n: 0 };
+  for (const rev of [false, true]) {
+    const r = Sim.race({ track, rev, seed: 1 }), T = r.T, X = crossing(T);
+    assert.ok(X.d < 4, `la strada si incrocia (${X.d.toFixed(1)} px)`);
+    const [A, B, ...rest] = r.cars;
+    for (const o of rest) Object.assign(o, { x: -500, y: -500, done: true });
+    // le due auto lanciate a 150 px/s, alla stessa distanza dall'incrocio sui due rami
+    const put = (c, k) => Object.assign(c, { x: T.x[k], y: T.y[k], a: Math.atan2(T.ty[k], T.tx[k]), vx: T.tx[k] * 150, vy: T.ty[k] * 150, idx: k, lap: 0, maxLap: 0 });
+    put(A, X.i - 15); put(B, X.j - 15);
+    const spins = [];
+    while (r.time < 1.5) spins.push(...ofType(r.step([GO, GO]), "spin"));
+    assert.ok(spins.length > 0, `testacoda all'incrocio${rev ? " al contrario" : ""}`);
+    for (const e of spins) assert.ok(Math.hypot(e.x - T.x[X.i], e.y - T.y[X.i]) < 25, "proprio all'incrocio");
+    // dopo l'urto, anche spinta indietro o girata, ognuna è ancora sul suo ramo
+    const apart = (a, b) => Math.min(Math.abs(a - b), T.N - Math.abs(a - b));
+    for (const [c, own, other] of [[A, X.i, X.j], [B, X.j, X.i]]) {
+      assert.ok(apart(c.idx, own) < 40, `auto ${c.i}: punto ${c.idx}, il suo ramo passa dall'incrocio al ${own}`);
+      assert.ok(apart(c.idx, other) > 40, `auto ${c.i}: non sull'altro ramo (${other})`);
+    }
+  }
+});
+
 test("a Cava Rossa il computer non si pianta nelle curve a V", () => {
   // prima: 7-10 s per gara di auto quasi ferme davanti alle V, con rimesse in pista
   for (const rev of [false, true]) {

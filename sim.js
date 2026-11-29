@@ -46,6 +46,17 @@
       pts: [[100, 290], [78, 170], [110, 70], [230, 60], [290, 130], [250, 210], [330, 235], [420, 190], [400, 90], [500, 55], [585, 110], [570, 230], [480, 300], [330, 325], [200, 318]],
       zones: [{ t: "ice", a: 0.14, b: 0.27 }, { t: "jump", f: 0.36 }, { t: "ice", a: 0.46, b: 0.57 }, { t: "bumps", a: 0.64, b: 0.70 }, { t: "jump", f: 0.76 }, { t: "ice", a: 0.83, b: 0.93 }],
     },
+    {
+      // un otto che si incrocia in piano: chi arriva all'incrocio può trovarsi un'auto di
+      // traverso. L'anello piccolo a destra è un quarto di giro, così all'incrocio si
+      // incontrano auto vicine in classifica e non solo i doppiati; con l'otto simmetrico i
+      // due passaggi distavano mezzo giro e non si incontrava quasi nessuno. All'incrocio ogni
+      // auto resta sulla sua strada (locate cerca attorno all'indice di prima) e non si può
+      // svoltare sull'altra. Niente zone vicino all'incrocio, né salti che lo scavalchino.
+      name: "Crocevia", art: "crocevia", w: 50, ground: ["#5f5a36", "#6b663e", "#524d2e"], dirt: "#b89a64",
+      pts: [[75, 200], [90, 95], [210, 55], [350, 62], [428, 130], [480, 190], [518, 240], [572, 245], [595, 190], [572, 135], [518, 140], [480, 190], [428, 250], [355, 315], [275, 282], [185, 322], [90, 295]],
+      zones: [{ t: "jump", f: 0.18 }, { t: "bumps", a: 0.24, b: 0.30 }, { t: "water", a: 0.46, b: 0.52 }, { t: "mud", a: 0.72, b: 0.78 }, { t: "water", a: 0.88, b: 0.92 }],
+    },
   ];
 
   // al contrario: stessi punti in ordine inverso (il traguardo resta su pts[0]) e zone
