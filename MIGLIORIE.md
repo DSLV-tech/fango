@@ -140,11 +140,17 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Testacoda leggibile e recupero del computer dopo un testacoda contro il bordo (oggi gira sul
-   posto a singhiozzo anche per 6 s: una manovra in retromarcia provata in fretta peggiorava tutto).
+2. Testacoda leggibile: stelline o polvere attorno all'auto che gira.
 
 ## Fatto
 
+- **Il computer riparte da solo dopo un testacoda contro il bordo.** Da fermo girava il muso verso
+  la pista, poi dopo 0,8 s faceva retromarcia sterzando «al contrario»; ma la fisica inverte lo
+  sterzo solo quando l'auto va davvero indietro (sotto −5), e a inizio manovra quasi non si muove:
+  così la retromarcia lo rigirava dalla parte sbagliata, in altalena, fino a 8 s o alla rimessa in
+  pista. Ora sterza secondo la velocità vera (`P.steerBack`, la stessa soglia della fisica).
+  Girato di traverso o all'indietro contro il bordo, riparte in al più 4,1 s invece di 8; in 240
+  gare tra computer nessuna rimessa in pista.
 - **Ombra vera delle auto.** Al posto del rettangolo, la sagoma di ogni auto annerita e sfocata,
   calcolata una volta al caricamento. La sfocatura è un rimpicciolimento seguito da un
   ingrandimento, quindi va anche sui browser delle TV senza `ctx.filter`. In aria l'ombra si

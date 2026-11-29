@@ -139,7 +139,8 @@
 
   // ------------------------------------------------------------ auto
   const P = { accel: 310, drag: 1.65, nitroAccel: 380, nitroTime: 1.3, turn: 4.2, grip: 9, r: 6.5, reverse: 70,
-    steerIn: 8, steerOut: 14 };          // sterzo progressivo: da 0 a pieno in 1/8 s, al centro in 1/14 s
+    steerIn: 8, steerOut: 14,           // sterzo progressivo: da 0 a pieno in 1/8 s, al centro in 1/14 s
+    steerBack: -5 };                     // sotto questa velocità in avanti lo sterzo è invertito, come in retromarcia
   const SURFACE = [
     { acc: 1, drag: 1, grip: 1 },            // terra
     { acc: 0.5, drag: 2.4, grip: 0.55 },     // fango
@@ -211,10 +212,17 @@
       const why = target || c.behind > 0.15 * T.L || c.lap === LAPS - 1;
       const nitro = straight && speed > 80 && c.nitro > 0 && c.boost <= 0 && c.ai.ncd <= 0 && c.rubber >= 1 && why;
       if (nitro) c.ai.ncd = 2.5;
-      // incastrata contro il bordo: un po' di retromarcia sterzando al contrario
+      // incastrata contro il bordo: un po' di retromarcia, sterzando in modo che il muso giri
+      // verso dove deve andare. Lo sterzo si inverte solo quando l'auto va davvero indietro: a
+      // inizio manovra, quasi ferma, sterzare «al contrario» la girava dalla parte sbagliata e la
+      // retromarcia disfaceva quello che l'auto aveva girato da ferma (fino a 8 s di altalena)
       if (speed < 8) c.ai.stuck += dt; else if (speed > 25) c.ai.stuck = 0;
       if (c.ai.stuck > 0.8) { c.ai.back = 0.7; c.ai.stuck = 0; }
-      if (c.ai.back > 0) { c.ai.back -= dt; return { s: -Math.sign(da) || 1, g: 0, r: 1, n: 0 }; }
+      if (c.ai.back > 0) {
+        c.ai.back -= dt;
+        const fwd = c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a);
+        return { s: (Math.sign(da) || 1) * (fwd < P.steerBack ? -1 : 1), g: 0, r: 1, n: 0 };
+      }
       return { s: Math.max(-1, Math.min(1, da * 3)), g: speed < limit && Math.abs(da) < 1.2 ? 1 : 0, r: 0, n: nitro ? 1 : 0 };
     }
 
@@ -265,7 +273,7 @@
       const rate = (back ? P.steerOut : P.steerIn) * dt;
       c.steer += Math.max(-rate, Math.min(rate, want - c.steer));
       const turnScale = Math.min(1, 0.4 + Math.abs(fwd) / 80) * (air ? 0.35 : 1);
-      c.a += c.steer * P.turn * turnScale * dt * (fwd < -5 ? -1 : 1);
+      c.a += c.steer * P.turn * turnScale * dt * (fwd < P.steerBack ? -1 : 1);
 
       if (!air) {
         let acc = inp.g ? P.accel * sf.acc * c.rubber : 0;

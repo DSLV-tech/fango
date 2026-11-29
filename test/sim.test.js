@@ -204,6 +204,27 @@ test("a Cava Rossa il computer non si pianta nelle curve a V", () => {
   }
 });
 
+test("il computer girato contro il bordo riparte da solo, senza rimessa in pista", () => {
+  // di traverso o all'indietro, appoggiato al bordo: deve rimettersi nel verso giusto e fare
+  // 80 px entro 5 s. Prima la retromarcia lo girava dalla parte sbagliata: fino a 8 s di altalena
+  for (let track = 0; track < TRACKS.length; track++) {
+    const N = Sim.buildTrack(Sim.trackDef(track, false)).N;
+    for (const k of [20, Math.round(N * 0.3), Math.round(N * 0.6), Math.round(N * 0.85)])
+      for (const side of [-1, 1]) for (const ang of [90, 135, 180, -90, -135]) {
+        const r = Sim.race({ track, seed: 3 }), T = r.T, c = r.cars[0];
+        for (const o of r.cars.slice(1)) Object.assign(o, { x: -500, y: -500, done: true });
+        const lat = side * (T.hw - 6.5 + 1), a = Math.atan2(T.ty[k], T.tx[k]) + side * ang * Math.PI / 180;
+        Object.assign(c, { x: T.x[k] - T.ty[k] * lat, y: T.y[k] + T.tx[k] * lat, a, vx: 0, vy: 0, idx: k, lap: 0, maxLap: 0 });
+        c.prog = c.chkProg = k * T.step;
+        const start = c.prog, where = `${TRACKS[track].name}, punto ${k}, ${side * ang}°`;
+        while (c.prog - start <= 80) {
+          assert.equal(ofType(r.step([]), "unstick").length, 0, `rimessa in pista: ${where}`);
+          assert.ok(r.time < 5, `non riparte entro 5 s: ${where}`);
+        }
+      }
+  }
+});
+
 test("griglia in un altro ordine: ogni posto parte dalla casella data e tiene la sua auto", () => {
   const plain = Sim.race({ track: 0, seed: 9 }), turned = Sim.race({ track: 0, seed: 9, grid: [3, 1, 0, 2] });
   assert.deepEqual(turned.cars.map((c) => c.i), [3, 1, 0, 2]);
