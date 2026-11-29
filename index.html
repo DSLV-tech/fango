@@ -60,6 +60,11 @@
     #hud .p.wrong small { color: #fff; font-weight: 900; }
     @media (prefers-reduced-motion: reduce) { #hud .p.wrong { animation: none; } }
     #hud .p b { font-size: 4cqw; font-weight: 900; line-height: .9; }
+    #hud .p sup { margin-left: .3cqw; font-size: 2.6cqw; vertical-align: top; font-style: normal; animation: nudge .25s ease-out; }
+    #hud .p sup.up { color: #3fdc6a; --dy: -.5cqw; }
+    #hud .p sup.down { color: #ff5a4a; --dy: .5cqw; }
+    @keyframes nudge { from { transform: translateY(var(--dy)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #hud .p sup { animation: none; } }
     #hud .p span { font-size: 2.4cqw; font-weight: 900; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #hud .p small { font-size: 1.3cqw; text-transform: uppercase; color: var(--dim); }
     #hud .p em { display: flex; gap: .5cqw; align-items: center; font-size: 1.05cqw; text-transform: uppercase; color: var(--dim); }
@@ -151,6 +156,6 @@
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
   <script src="sim.js?v=6"></script>
-  <script src="game.js?v=29"></script>
+  <script src="game.js?v=31"></script>
 </body>
 </html>

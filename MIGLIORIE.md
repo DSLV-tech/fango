@@ -49,8 +49,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## 2. Estetica — interfaccia TV
 
 - **Semaforo di partenza** disegnato da Gemini al posto del 3-2-1 di solo testo. *Medio · S*
-- **Cambi di posizione.** Freccia verde o rossa per un attimo sul riquadro del giocatore che
-  sorpassa o viene sorpassato. *Medio · S*
 - **Podio nei risultati.** Le tre auto sul podio, coriandoli, la coppa disegnata da Gemini a fine
   coppa. *Alto · M*
 - **Transizioni tra le schermate.** Oggi `show()` accende e spegne di colpo; una dissolvenza di
@@ -152,9 +150,15 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Cambi di posizione sul riquadro e podio nei risultati: si nota subito.
+2. Podio nei risultati e daltonismo (Rocco e Tina): si nota subito.
 
 ## Fatto
+
+- **Cambi di posizione.** Nel riquadro di chi sorpassa compare per 1,5 s una freccia verde ▲
+  accanto alla posizione, in quello di chi viene sorpassato una rossa ▼. La posizione mostrata
+  cambia solo se la nuova tiene per 0,3 s: due auto affiancate non fanno più ballare i numeri (in
+  una gara di prova 24 cambi veri, 18 mostrati). Nei primi 2 s di gara il gruppo si sistema
+  senza frecce.
 
 - **Griglia di partenza a rotazione.** Dalla seconda gara della coppa si parte al contrario della
   classifica: l'ultimo in pole, il primo in fondo. In `sim.js` è `race({ grid })`, i posti

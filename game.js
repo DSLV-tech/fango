@@ -241,6 +241,11 @@
   // contromano: da quanto un'auto di chi guida va nel verso sbagliato (avviso oltre WRONG_AFTER s)
   const WRONG_AFTER = 1;
   let wrongT = [0, 0, 0, 0];
+  // posizioni nei riquadri: quella mostrata cambia solo se la nuova tiene per PLACE_HOLD s, così
+  // due auto affiancate non fanno ballare i numeri; a ogni cambio una freccia per PLACE_FLASH s
+  // (su verde se ha guadagnato posizioni, giù rossa se le ha perse)
+  const PLACE_HOLD = 0.3, PLACE_FLASH = 1.5;
+  let shownPlace = [], placeSeen = [], placeFlash = [];
   const wrong = (c) => wrongT[c.i] >= WRONG_AFTER;
 
   // prova a tempo: il posto che corre da solo contro il fantasma, null nella coppa.
@@ -256,6 +261,8 @@
     race = Sim.race({ track: trackNo, rev, solo, grid, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
     T = race.T; cars = race.cars; trialLaps = [];
     newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
+    shownPlace = []; placeSeen = []; placeFlash = [];
+    for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
     newSkid();
     parts = []; splashes = [];
@@ -327,6 +334,17 @@
     const was = wrong(c);
     wrongT[c.i] = along < -15 && facing < -0.3 ? wrongT[c.i] + dt : 0;
     if (wrong(c) && !was) { Net.rumble(c.i, 250); sfx("contromano"); }
+  }
+
+  // la posizione nel riquadro: nei primi 2 s di gara il gruppo si sistema in silenzio
+  function placeChange(c, dt) {
+    const f = placeFlash[c.i];
+    if (f) f.t -= dt;
+    if (c.place === shownPlace[c.i]) { placeSeen[c.i] = 0; return; }
+    placeSeen[c.i] = (placeSeen[c.i] || 0) + dt;
+    if (placeSeen[c.i] < PLACE_HOLD) return;
+    if (race.time > 2) placeFlash[c.i] = { up: c.place < shownPlace[c.i], t: PLACE_FLASH };
+    shownPlace[c.i] = c.place; placeSeen[c.i] = 0;
   }
 
   // ------------------------------------------------------------ particelle (solo disegno: Math.random va bene)
@@ -678,7 +696,9 @@
     const rows = [...cars].sort((a, b) => a.i - b.i).map((c) => {
       const lap = Math.max(1, Math.min(LAPS, c.lap + 1));
       const bar = Array.from({ length: Math.max(5, c.nitro) }, (_, k) => `<i${k < c.nitro ? ' class="on"' : ""}></i>`).join("");
-      return `<div class="p${wrong(c) ? " wrong" : ""}" style="--c:${colorOf(c.i)}"><b>${ord(c.place)}</b><span>${escape(nameOf(c.i))}</span>`
+      const f = placeFlash[c.i], arrow = f?.t > 0 ? (f.up ? "up" : "down") : "";
+      return `<div class="p${wrong(c) ? " wrong" : ""}" style="--c:${colorOf(c.i)}"><b>${ord(shownPlace[c.i] ?? c.place)}`
+        + `${arrow ? `<sup class="${arrow}">${arrow === "up" ? "▲" : "▼"}</sup>` : ""}</b><span>${escape(nameOf(c.i))}</span>`
         + `<small>${c.done ? fmt(c.time) : wrong(c) ? "contromano!" : `giro ${lap}/${LAPS}`}</small><em>nitro <u>${bar}</u></em></div>`;
     }).join("");
     if (rows !== hudKey) { ui.hud.innerHTML = rows; hudKey = rows; }
@@ -853,7 +873,7 @@
       recFlash = Math.max(0, recFlash - dt);
       const inputs = Net.slots.map((sl) => Net.input(sl.i)), humans = Net.slots.map((sl) => Net.human(sl.i));
       for (const e of race.step(inputs, humans, dt)) FX[e.type](e);
-      for (const c of cars) { trail(c, dt); wrongWay(c, dt); }
+      for (const c of cars) { trail(c, dt); wrongWay(c, dt); placeChange(c, dt); }
       lastLapT = Math.max(0, lastLapT - dt);
       renderHud();
       if (race.over) toResults();
