@@ -301,7 +301,8 @@
       if (c.z > 0 || c.vz > 0) {
         c.vz -= 380 * dt; c.z += c.vz * dt;
         if (c.z <= 0) {
-          if (c.vz < -90) ev.push({ type: "land", i: c.i, x: c.x, y: c.y });
+          // l'atterraggio da un salto; i saltelli sui dossi (vz al più 35) no
+          if (c.vz < -50) ev.push({ type: "land", i: c.i, x: c.x, y: c.y, v: -c.vz, s: T.surf[c.idx] });
           c.z = 0; c.vz = 0;
         }
       }

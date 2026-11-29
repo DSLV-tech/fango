@@ -28,6 +28,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   un'etichetta sopra l'auto alla partenza: si riconosce anche senza distinguere rosso e verde
 - podio nei risultati coi primi tre, coriandoli, e la coppa per chi vince la coppa
 - nel testacoda l'auto gira dentro un vortice di polvere, con le stelline sopra
+- dietro le ruote sbuffi di polvere, zolle nel fango e gocce nell'acqua; atterrando da un salto
+  si apre un anello di polvere, e per chi guida lo schermo trema un attimo
 - avviso «contromano» sulla TV e sul telefono a chi va nel verso sbagliato
 - prova a tempo: NITRO in sala d'attesa e si corre da soli contro il fantasma del record;
   nei risultati START riprova, NITRO passa alla pista dopo
@@ -88,6 +90,6 @@ auto ricollegandosi; nel frattempo la guida il computer.
   `pozzanghere.webp` (6 celle da 200 px, nei tratti di fango e d'acqua), `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
   l'acqua che schizza entrando nelle pozze), `semaforo.webp` (6 stati del conto alla rovescia), `testacoda.webp`
-  (8 celle da 160 px: vortici, sbuffi di polvere, stelline), `nitro-fiamma.webp`
+  (8 celle da 160 px: vortici, sbuffi di polvere, stelline; anche la polvere e gli atterraggi), `nitro-fiamma.webp`
   (4×2 fotogrammi: tremolio e scoppio), `podio.webp` (gradini 1, 2, 3 e coppa, 4 celle uguali) e
   `coriandoli.webp` (62 pezzetti in celle da 48 px) per i risultati, `logo`, `nitro`, `volante`

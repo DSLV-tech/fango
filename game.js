@@ -295,7 +295,8 @@
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
     newSkid();
-    parts = []; splashes = []; dizzy = [];
+    parts = []; splashes = []; dizzy = []; shakeA = 0;
+    makeDust(T.def.dirt);
     mud = [0, 0, 0, 0];
     dirt = [];
     for (const c of cars) dirt[c.i] = dirtOf(race.seed + c.i * 7919);
@@ -310,13 +311,13 @@
   // dagli eventi della gara: suoni, vibrazioni, particelle e l'archivio dei record
   const FX = {
     nitro: (e) => { sfx("nitro"); Net.rumble(e.i, 60); nitroAt[e.i] = race.time; },
-    land: (e) => { burst(e.x, e.y, 10, T.def.dirt, 60); Net.rumble(e.i, 50); sfx("land"); },
+    land: (e) => { landFx(e); Net.rumble(e.i, e.v > HARD_LANDING ? 50 : 30); sfx("land"); },
     enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia"][e.s], e.v); },
-    wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 6, "#e8e0d0", 40); },
+    wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 5, DUST, 40, 2.5, T.def.dirt); },
     bump: (e) => { sfx("bump", e.v); Net.rumble(e.i, 40); Net.rumble(e.j, 40); },
     spin: (e) => { Net.rumble(e.i, 120); spinFx(e); sfx("sgommata"); },
-    pick: (e) => { sfx("pick"); Net.rumble(e.i, 25); burst(e.x, e.y, 8, "#7fe0ff", 50); },
-    unstick: (e) => { burst(e.x, e.y, 10, T.def.dirt, 50); Net.rumble(e.i, 80); tagT[e.i] = TAG_AFTER; },
+    pick: (e) => { sfx("pick"); Net.rumble(e.i, 25); burst(e.x, e.y, 8, SPARK, 50, 2, "#7fe0ff"); },
+    unstick: (e) => { burst(e.x, e.y, 10, DUST, 50, 4, T.def.dirt); Net.rumble(e.i, 80); tagT[e.i] = TAG_AFTER; },
     lap: (e) => {
       if (e.n < LAPS) Net.rumble(e.i, 30);                           // l'ultimo giro vibra col traguardo
       // il primo che entra nell'ultimo giro lo annuncia a tutti
@@ -346,11 +347,14 @@
       skidG.fillStyle = s === 1 ? "rgba(40,22,8,.35)" : "rgba(50,30,15,.16)";
       for (const side of [-1, 1]) skidG.fillRect(c.x - fx * 5 - fy * 3.5 * side - 1, c.y - fy * 5 + fx * 3.5 * side - 1, 2, 2);
     }
+    // dalle ruote dietro: polvere su terra e dossi, zolle nel fango (tirate più indietro), gocce nell'acqua
     if (speed > 30 && Math.random() < dt * (s === 0 ? 10 : 25)) {
-      const col = s === 1 ? "#4a2e17" : s === 2 ? "#a8d8f0" : T.def.dirt;
-      part(c.x - fx * 8, c.y - fy * 8, -c.vx * 0.2 + rnd(25), -c.vy * 0.2 + rnd(25), col, 0.5 + Math.random() * 0.4, 1.5 + Math.random() * 2);
+      const x = c.x - fx * 8, y = c.y - fy * 8, life = 0.5 + Math.random() * 0.4;
+      if (s === 1) part(x, y, -c.vx * 0.35 + rnd(30), -c.vy * 0.35 + rnd(30), CLOD, life * 0.7, 1.8 + Math.random() * 1.4, MUD_COL);
+      else if (s === 2) part(x, y, -c.vx * 0.25 + rnd(25), -c.vy * 0.25 + rnd(25), DROP, life * 0.7, 3 + Math.random() * 2, WATER_COL);
+      else part(x, y, -c.vx * 0.2 + rnd(25), -c.vy * 0.2 + rnd(25), DUST, life, 2.5 + Math.random() * 1.5, T.def.dirt);
     }
-    if (c.boost > 0) part(c.x - fx * 9, c.y - fy * 9, -fx * 60 + rnd(10), -fy * 60 + rnd(10), Math.random() < 0.5 ? "#ffd04a" : "#ff6a2a", 0.25, 2);
+    if (c.boost > 0) part(c.x - fx * 9, c.y - fy * 9, -fx * 60 + rnd(10), -fy * 60 + rnd(10), SPARK, 0.25, 1.6, Math.random() < 0.5 ? "#ffd04a" : "#ff6a2a");
   }
 
   // contromano: muso e moto entrambi contro il verso della pista. Chi fa retromarcia per
@@ -378,16 +382,105 @@
   }
 
   // ------------------------------------------------------------ particelle (solo disegno: Math.random va bene)
+  // Polvere, zolle di fango e goccioline sono pezzi dei fogli di Gemini, rimpiccioliti una volta
+  // per gara in grains (righe DUST, CLOD, DROP; celle da GRAIN px): gli sbuffi di testacoda.webp
+  // (celle 2-5) tinti con la terra della pista, le chiazze di schizzi.webp (0, 6, 2) e le gocce
+  // sparse di spruzzi.webp (6, 7). La polvere si allarga e svanisce; zolle e gocce fanno un
+  // piccolo arco, crescono e tornano piccole come lanciate in aria. Le scintille (nitro,
+  // bombolette) sono pallini a tinta unita. Senza i fogli, tutto torna a quadratini.
+  const DUST = 0, CLOD = 1, DROP = 2, SPARK = 3, VARIANTS = [4, 3, 2, 1];
+  const GRAIN = 40, DUST_TINT = 0.4, MUD_COL = "#4a2e17", WATER_COL = "#a8d8f0";
+  let grains = null, dustArt = null;
   const rnd = (m) => (Math.random() * 2 - 1) * m;
-  function part(x, y, vx, vy, col, life, size) { if (parts.length < 500) parts.push({ x, y, vx, vy, col, life, max: life, size }); }
-  function burst(x, y, n, col, sp) { for (let k = 0; k < n; k++) part(x, y, rnd(sp), rnd(sp), col, 0.4 + Math.random() * 0.4, 1.5 + Math.random() * 2); }
+
+  // dustArt: testacoda.webp con vortici e sbuffi tinti un po' col colore della terra della
+  // pista (le stelline no); grains: i pezzi piccoli, dimezzati due volte perché da 160 a 40 px
+  // in un colpo solo lo smoothing li sgrana
+  function makeDust(dirtCol) {
+    dustArt = grains = null;
+    const td = ART.testacoda;
+    if (!td) return;
+    dustArt = document.createElement("canvas"); dustArt.width = td.width; dustArt.height = td.height;
+    const d = dustArt.getContext("2d");
+    d.drawImage(td, 0, 0);
+    d.globalCompositeOperation = "source-atop"; d.globalAlpha = DUST_TINT; d.fillStyle = dirtCol;
+    d.fillRect(0, 0, 4 * CELL, CELL); d.fillRect(0, CELL, 2 * CELL, CELL);
+    if (!ART.schizzi || !ART.spruzzi) return;
+    let src = document.createElement("canvas"); src.width = 4 * CELL; src.height = 3 * CELL;
+    const g = src.getContext("2d");
+    [[dustArt, 2, 3, 4, 5], [ART.schizzi, 0, 6, 2], [ART.spruzzi, 6, 7]].forEach(([img, ...cells], row) =>
+      cells.forEach((n, col) => g.drawImage(img, (n % 4) * CELL, (n >> 2) * CELL, CELL, CELL, col * CELL, row * CELL, CELL, CELL)));
+    for (let k = 0; k < 2; k++) {
+      const half = document.createElement("canvas"); half.width = src.width / 2; half.height = src.height / 2;
+      const h = half.getContext("2d"); h.imageSmoothingQuality = "high"; h.drawImage(src, 0, 0, half.width, half.height);
+      src = half;
+    }
+    grains = src;
+  }
+
+  function part(x, y, vx, vy, kind, life, size, col) {
+    if (parts.length < 500) parts.push({ x, y, vx, vy, kind, life, max: life, size, col,
+      v: (Math.random() * VARIANTS[kind]) | 0, ang: Math.random() * 7, spin: rnd(2) });
+  }
+  // n particelle che si aprono a raggiera, fino a sp px/s
+  function burst(x, y, n, kind, sp, size, col) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * 7, v = sp * (0.4 + 0.6 * Math.random());
+      part(x, y, Math.cos(a) * v, Math.sin(a) * v, kind, 0.4 + Math.random() * 0.4, size * (0.6 + 0.8 * Math.random()), col);
+    }
+  }
   function updateParts(dt) {
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k];
-      p.life -= dt; if (p.life <= 0) { parts.splice(k, 1); continue; }
+      p.life -= dt;
+      if (p.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); continue; }    // l'ordine non conta
       p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-3 * dt); p.vy *= Math.exp(-3 * dt);
     }
   }
+  // ox, oy: lo spostamento della scossa, in px di gioco (vedi draw)
+  function drawParts(ox, oy) {
+    for (const p of parts) {
+      const u = 1 - p.life / p.max;
+      if (!grains || p.kind === SPARK) {
+        ctx.globalAlpha = Math.min(1, 1.5 * (1 - u)); ctx.fillStyle = p.col;
+        if (p.kind === SPARK) { ctx.beginPath(); ctx.arc(p.x, p.y, p.size / 2, 0, 7); ctx.fill(); }
+        else ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        continue;
+      }
+      let size;
+      if (p.kind === DUST) { size = p.size * (0.6 + 1.2 * (1 - (1 - u) * (1 - u))); ctx.globalAlpha = 0.75 * Math.min(1, 2.5 * (1 - u)); }
+      else { size = p.size * (1 + 0.6 * Math.sin(Math.PI * u)); ctx.globalAlpha = Math.min(1, 3 * (1 - u)); }
+      // ruotata senza save/restore: possono essere centinaia per fotogramma
+      const a = p.ang + p.spin * u, cs = Math.cos(a) * S, sn = Math.sin(a) * S;
+      ctx.setTransform(cs, sn, -sn, cs, (p.x + ox) * S, (p.y + oy) * S);
+      ctx.drawImage(grains, p.v * GRAIN, p.kind * GRAIN, GRAIN, GRAIN, -size / 2, -size / 2, size, size);
+    }
+    ctx.setTransform(S, 0, 0, S, ox * S, oy * S);
+    ctx.globalAlpha = 1;
+  }
+
+  // ------------------------------------------------------------ atterraggi
+  // Dopo un salto: su terra un anello di polvere che si allarga sotto l'auto (i vortici di
+  // testacoda.webp) e sbuffi tutt'intorno, nel fango zolle, nell'acqua niente (schizza già
+  // l'ingresso nella pozza). Tanto più grandi quanto più l'auto arriva giù veloce. Chi guida,
+  // se atterra forte, fa anche una piccola scossa dello schermo: al più SHAKE_PX px di gioco,
+  // finita in ~0,3 s, niente con prefers-reduced-motion.
+  const SHAKE_PX = 1.5, HARD_LANDING = 90;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let shakeA = 0, shakeT = 0;
+  function landFx(e) {
+    const k = Math.min(1, (e.v - 50) / 55);
+    if (e.s === 1) burst(e.x, e.y, 6 + 8 * k, CLOD, 40 + 30 * k, 3, MUD_COL);
+    else if (e.s !== 2) {
+      if (dustArt) splashes.push({ img: dustArt, cell: (Math.random() * 2) | 0, x: e.x, y: e.y, ang: Math.random() * 7,
+        from: CAR_SIZE * 0.7, to: CAR_SIZE * (1.3 + 0.7 * k), life: 0.45, over: false, tip: false, t: 0 });
+      burst(e.x, e.y, 4 + 6 * k, DUST, 35 + 30 * k, 4, T.def.dirt);
+    }
+    if (e.v > HARD_LANDING && Net.human(e.i) && !calm.matches) {
+      shakeA = Math.max(shakeA, Math.min(SHAKE_PX, 0.8 + (e.v - HARD_LANDING) / 20)); shakeT = 0;
+    }
+  }
+  function updateShake(dt) { shakeT += dt; shakeA = shakeA < 0.05 ? 0 : shakeA * Math.exp(-12 * dt); }
 
   // ------------------------------------------------------------ fango sulle auto
   // Ogni secondo passato nel fango sporca l'auto, l'acqua ne lava via una parte; ogni gara
@@ -448,7 +541,7 @@
   function splash(e) {
     if (!ART.spruzzi) return;
     const k = Math.min(1.5, e.v / 110), any = (first) => first + ((Math.random() * 2) | 0);
-    const add = (cell, x, y, ang, from, to, life, over, tip = false) => splashes.push({ art: "spruzzi", cell, x, y, ang, from, to, life, over, tip, t: 0 });
+    const add = (cell, x, y, ang, from, to, life, over, tip = false) => splashes.push({ img: ART.spruzzi, cell, x, y, ang, from, to, life, over, tip, t: 0 });
     add(any(0), e.x, e.y, Math.random() * 7, 6, 16 + 16 * k, 0.7, false);
     add(any(4), e.x, e.y, Math.random() * 7, 8, 12 + 12 * k, 0.4, true);
     add(any(6), e.x, e.y, Math.random() * 7, 6, 12 + 10 * k, 0.5, true);
@@ -467,7 +560,7 @@
       const u = p.t / p.life, size = p.from + (p.to - p.from) * (1 - (1 - u) * (1 - u));   // si apre in fretta, poi rallenta
       ctx.globalAlpha = 0.9 * Math.min(1, 2.2 * (1 - u));
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
-      ctx.drawImage(ART[p.art], (p.cell % 4) * CELL, (p.cell >> 2) * CELL, CELL, CELL, p.tip ? -size * 0.03 : -size / 2, -size / 2, size, size);
+      ctx.drawImage(p.img, (p.cell % 4) * CELL, (p.cell >> 2) * CELL, CELL, CELL, p.tip ? -size * 0.03 : -size / 2, -size / 2, size, size);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -484,7 +577,7 @@
     if (!ART.testacoda) return;
     const c = carOf(e.i);
     for (let k = 0; k < 4; k++)
-      splashes.push({ art: "testacoda", cell: 2 + ((Math.random() * 4) | 0), x: e.x + rnd(4), y: e.y + rnd(4), ang: Math.random() * 7,
+      splashes.push({ img: dustArt, cell: 2 + ((Math.random() * 4) | 0), x: e.x + rnd(4), y: e.y + rnd(4), ang: Math.random() * 7,
         from: 4, to: 9 + Math.random() * 6, life: 0.5 + Math.random() * 0.3, over: false, tip: false, t: 0 });
     dizzy = dizzy.filter((d) => d.i !== e.i);
     dizzy.push({ i: e.i, t: 0, dir: Math.sign(c?.spinV || 1), v: (Math.random() * 2) | 0 });
@@ -499,7 +592,7 @@
       const { x, y } = pose(c), size = CAR_SIZE * (1.5 + 0.4 * d.t / VORTEX_LIFE);
       ctx.globalAlpha = 0.85 * fade(d.t, VORTEX_LIFE);
       ctx.save(); ctx.translate(x, y); ctx.rotate(d.dir * d.t * 9);
-      ctx.drawImage(ART.testacoda, d.v * CELL, 0, CELL, CELL, -size / 2, -size / 2, size, size);
+      ctx.drawImage(dustArt, d.v * CELL, 0, CELL, CELL, -size / 2, -size / 2, size, size);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -621,8 +714,11 @@
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!bg) { ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+    // la scossa sposta tutta la pista; la striscia scoperta sul bordo resta scura
+    const ox = shakeA * Math.sin(shakeT * 61), oy = shakeA * Math.cos(shakeT * 47);
+    if (shakeA) { ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(1, 0, 0, 1, ox * S, oy * S); }
     ctx.drawImage(bg, 0, 0); ctx.drawImage(skid, 0, 0);
-    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.setTransform(S, 0, 0, S, ox * S, oy * S);
     drawSplashes(false);
     for (const p of race.pickups) {
       const bob = Math.sin(p.t * 6) * 1.2, glow = 0.35 + 0.2 * Math.sin(p.t * 8);
@@ -631,8 +727,7 @@
       if (ART.nitro) ctx.drawImage(ART.nitro, p.x - 7, p.y - 7 + bob, 14, 14);
       else { ctx.fillStyle = "#1a6aa8"; ctx.fillRect(p.x - 3, p.y - 4 + bob, 6, 8); }
     }
-    for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life / p.max * 1.5); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
-    ctx.globalAlpha = 1;
+    drawParts(ox, oy);
     drawPhantom();
     drawVortex();
     for (const c of [...cars].sort((a, b) => a.z - b.z)) drawCar(c);
@@ -1041,7 +1136,7 @@
         else if (resultsTimer <= 0) toLobby();
       }
     }
-    if (phase !== "pause") { updateParts(dt); updateSplashes(dt); updateDizzy(dt); }     // in pausa si ferma anche la polvere
+    if (phase !== "pause") { updateParts(dt); updateSplashes(dt); updateDizzy(dt); updateShake(dt); }     // in pausa si ferma anche la polvere
     lastLapEl.hidden = !(phase === "race" && lastLapT > 0);
     phoneHud(dt);
     engineSound(); surfaceSound(dt);

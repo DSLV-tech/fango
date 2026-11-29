@@ -15,13 +15,9 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   un'animazione breve (gru, elicottero o una mano dall'alto, da Gemini) invece del lampeggio. *Basso · M*
 
 ### Superfici ed effetti
-- **Particelle tonde o a sprite.** Ora sono quadratini (`fillRect`). Gocce per l'acqua, zolle per
-  il fango, sbuffi morbidi per la polvere. *Medio · S*
 - **Segni delle gomme che sbiadiscono.** Il foglio `skid` accumula per sempre: dopo tre giri il
   fango è tutto nero. Dissolvenza lenta (un rettangolo semitrasparente del colore della strada ogni
   pochi secondi) oppure un limite di segni. *Medio · S*
-- **Atterraggi più forti.** Dopo un salto: breve scossa dello schermo (2–3 px, disattivata con
-  `prefers-reduced-motion`) e anello di polvere. *Medio · S*
 - **Bombolette che compaiono.** Oggi spuntano già piene; un'apparizione con scala da 0 e un lampo.
   *Basso · S*
 - **Luce e atmosfera per pista.** Velo caldo sulla Cava, nebbiolina che scorre sulla Palude, vento
@@ -93,8 +89,8 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ### Disegno e prestazioni
 - **Piste disegnate una volta sola.** `paintTrack` rifà tutto a ogni gara (cordoli con `locate`
   su tutta la pista per ogni punto). Tenere in memoria lo sfondo per pista e verso. *Medio · S*
-- **Particelle senza `splice`.** Un array a dimensione fissa con riuso evita lavoro inutile del
-  garbage collector sulle smart TV. *Basso · S*
+- **Particelle riusate.** Lo `splice` non c'è più, ma ogni particella è ancora un oggetto nuovo:
+  un array a dimensione fissa con riuso evita lavoro al garbage collector delle smart TV. *Basso · S*
 
 ### Fisica
 - **Urti tra rettangoli.** Le auto sono cerchi: niente rotazione dall'urto e contatti strani sui
@@ -130,18 +126,29 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ### Accessibilità e lingua
 - **Testi solo in italiano.** Raccogliere le stringhe in un unico oggetto apre a una traduzione.
   *Basso · M*
-- **Movimento ridotto.** Rispettare `prefers-reduced-motion` anche nel canvas (scosse,
-  lampeggi del ghost), non solo nel CSS. *Basso · S*
+- **Movimento ridotto.** Nel canvas lo rispetta già la scossa degli atterraggi; manca il
+  lampeggio dell'auto rimessa in pista. *Basso · S*
 
 ---
 
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Particelle a sprite: gli sbuffi di polvere del testacoda (`testacoda.webp`, celle 2-5) possono
-   sostituire i quadratini della polvere normale e degli atterraggi.
+2. Segni delle gomme che sbiadiscono: dopo tre giri il fango è tutto nero.
 
 ## Fatto
+
+- **Polvere, zolle e gocce di Gemini, atterraggi più forti.** Le particelle non sono più
+  quadratini: la polvere sono gli sbuffi di `testacoda.webp` (celle 2-5), tinti un po' col colore
+  della terra della pista, che si allargano e svaniscono; nel fango le zolle sono le chiazze di
+  `schizzi.webp`, nell'acqua le gocce sparse di `spruzzi.webp`, e fanno un piccolo arco come
+  lanciate in aria. Sono rimpicciolite una volta per gara (da 160 a 40 px in due dimezzamenti, che
+  non sgranano) e disegnate senza `save`/`restore`. Le scintille di nitro e bombolette restano
+  pallini. `sim.js` ora segnala ogni atterraggio da un salto (prima solo quelli sopra 90 di
+  velocità verticale) con velocità e superficie: su terra si allarga un anello di polvere (i vortici
+  del testacoda) con sbuffi intorno, nel fango schizzano zolle; chi guida, atterrando forte, fa una
+  scossa dello schermo di al più 1,5 px di gioco che finisce in ~0,35 s (misurata), niente con
+  `prefers-reduced-motion`.
 
 - **Testacoda leggibile.** Gemini ha disegnato vortici di polvere, sbuffi e stelline
   (`img/testacoda.webp`, 8 celle da 160 px). Al testacoda gli sbuffi si aprono dove l'auto è stata
