@@ -83,9 +83,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## 5. Gioco
 
-- **Griglia di partenza a rotazione.** I posti 0 e 1 partono sempre in prima fila
-  (game.js:315). Dalla seconda gara della coppa, schierare al contrario rispetto alla classifica.
-  *Medio · S*
 - **I record e la rimonta.** La rimonta dà fino al 14% di accelerazione: un record fatto da ultimo
   è aiutato. Si può spegnerla nel giro in corso per chi è vicino al record, oppure segnare il record
   come «assistito». *Basso · S*
@@ -155,9 +152,14 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Griglia di partenza a rotazione e cambi di posizione sul riquadro: poco lavoro, si nota subito.
+2. Cambi di posizione sul riquadro e podio nei risultati: si nota subito.
 
 ## Fatto
+
+- **Griglia di partenza a rotazione.** Dalla seconda gara della coppa si parte al contrario della
+  classifica: l'ultimo in pole, il primo in fondo. In `sim.js` è `race({ grid })`, i posti
+  nell'ordine di partenza; `cars` segue la griglia e il posto di un'auto resta `c.i`, quindi i
+  riquadri della TV sono ordinati per posto. La prima gara parte come sempre (0, 1, 2, 3).
 
 - **Avviso «contromano».** Se l'auto di chi guida va nel verso sbagliato per più di un secondo
   (muso e moto entrambi contro il verso della pista), il suo riquadro sulla TV diventa rosso e

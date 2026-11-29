@@ -8,7 +8,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   chi entra dal telefono guida l'auto del posto che gli tocca, col proprio nome
 - 3 piste (Cava Rossa, Palude Vecchia, Dune Alte), 3 giri ciascuna
 - coppa sulle 3 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
-  conta l'ultima gara; tornando alla sala d'attesa la coppa ricomincia
+  conta l'ultima gara; tornando alla sala d'attesa la coppa ricomincia. Dalla seconda
+  gara si parte al contrario della classifica: l'ultimo in pole, il primo in fondo
 - salti, fango, acqua e dossi che cambiano aderenza e velocità
 - le auto si sporcano passando nel fango e l'acqua ne lava via una parte: si vede
   chi ha preso la strada peggiore; entrando in una pozza l'acqua schizza ai lati

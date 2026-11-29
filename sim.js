@@ -124,15 +124,17 @@
   //   record {t, path}: path è il giro del record, x, y, a in fila ogni PATH_DT
   // best è il record del giro da battere: lo battono solo i giri di chi guida davvero.
   // solo: il posto che corre da solo (prova a tempo): in pista c'è solo la sua auto, in
-  // pole. cars resta indicizzato per posizione nell'elenco: il posto è c.i.
-  function race({ track = 0, rev = false, seed = 1, best = Infinity, solo = null } = {}) {
+  // pole. grid: i posti nell'ordine di partenza, dalla pole in giù (di solito 0, 1, 2, 3).
+  // cars è nell'ordine di griglia: il posto di un'auto è c.i, non la sua posizione in cars.
+  function race({ track = 0, rev = false, seed = 1, best = Infinity, solo = null, grid = null } = {}) {
+    if (grid && [...grid].sort().join() !== "0,1,2,3") throw new Error("grid: i 4 posti, ognuno una volta");
     const T = buildTrack(trackDef(track, rev)), R = rng(seed);
     let time = 0, finishedAt = 0, over = false, pickupTimer = 2;
     let ev = [], drive = [], human = [];
     const pickups = [];
     const progress = (c) => c.lap * T.L + c.idx * T.step;
 
-    const ids = solo === null ? Array.from({ length: CARS }, (_, i) => i) : [solo];
+    const ids = solo !== null ? [solo] : grid ? [...grid] : Array.from({ length: CARS }, (_, i) => i);
     const cars = ids.map((i, g) => {
       // griglia 2×2 dietro al traguardo
       const back = 3 + (g >> 1) * 6, j = (T.N - back) % T.N, o = (g & 1 ? 1 : -1) * T.hw * 0.42;

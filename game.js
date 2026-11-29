@@ -250,7 +250,10 @@
 
   function setupRace() {
     // un seme nuovo a ogni gara: il computer non guida mai due volte uguale
-    race = Sim.race({ track: trackNo, rev, solo, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
+    // dalla seconda gara della coppa si parte al contrario della classifica: l'ultimo in pole,
+    // il primo in fondo. Va calcolata prima di cambiare gara: standings() legge le auto di prima.
+    const grid = solo === null && trackNo > 0 && cars.length === 4 ? standings().reverse().map((c) => c.i) : null;
+    race = Sim.race({ track: trackNo, rev, solo, grid, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
     T = race.T; cars = race.cars; trialLaps = [];
     newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
     bg = paintTrack(T);
@@ -671,7 +674,8 @@
 
   let hudKey = "";
   function renderHud() {
-    const rows = cars.map((c) => {
+    // i riquadri restano nell'ordine dei posti, qualunque sia la griglia
+    const rows = [...cars].sort((a, b) => a.i - b.i).map((c) => {
       const lap = Math.max(1, Math.min(LAPS, c.lap + 1));
       const bar = Array.from({ length: Math.max(5, c.nitro) }, (_, k) => `<i${k < c.nitro ? ' class="on"' : ""}></i>`).join("");
       return `<div class="p${wrong(c) ? " wrong" : ""}" style="--c:${colorOf(c.i)}"><b>${ord(c.place)}</b><span>${escape(nameOf(c.i))}</span>`

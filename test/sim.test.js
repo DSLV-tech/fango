@@ -178,6 +178,21 @@ test("il record del giro lo batte solo chi guida davvero", async (t) => {
   });
 });
 
+test("griglia in un altro ordine: ogni posto parte dalla casella data e tiene la sua auto", () => {
+  const plain = Sim.race({ track: 0, seed: 9 }), turned = Sim.race({ track: 0, seed: 9, grid: [3, 1, 0, 2] });
+  assert.deepEqual(turned.cars.map((c) => c.i), [3, 1, 0, 2]);
+  turned.cars.forEach((c, g) => {
+    assert.deepEqual([c.x, c.y], [plain.cars[g].x, plain.cars[g].y], `casella ${g + 1}`);
+    assert.equal(c.place, g + 1);
+  });
+  // il computer di ogni posto resta lui: stessa bravura ovunque parta
+  for (const c of turned.cars) assert.equal(c.ai.look, plain.cars[c.i].ai.look);
+  const events = run(turned);
+  assert.ok(turned.over && turned.cars.every((c) => c.done));
+  assert.ok(ofType(events, "finish").length === 4);
+  assert.throws(() => Sim.race({ grid: [0, 0, 1, 2] }));
+});
+
 test("prova a tempo: una sola auto, del suo posto, in pole; chiude i giri e fa i record", () => {
   const r = Sim.race({ track: 1, rev: true, seed: 3, solo: 2 });
   assert.deepEqual(r.cars.map((c) => c.i), [2]);
