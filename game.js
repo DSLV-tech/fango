@@ -712,7 +712,32 @@
   // classifica della coppa: punti, a pari punti conta l'ultima gara
   function standings() { return [...cars].sort((a, b) => cupPts[b.i] - cupPts[a.i] || a.place - b.place); }
 
+  // podio: i primi tre (della gara, o della coppa all'ultima pista) sui gradini 2-1-3, con
+  // la coppa sopra il vincitore della coppa. Nella prova a tempo resta il ritratto da solo.
+  // TOP: dove comincia il piano del gradino nella sua cella di podio.webp, in % della larghezza
+  const TOP = ["0.8%", "20.5%", "38.1%"];
+  function renderPodium(order, cup) {
+    const podium = $("#podium");
+    podium.hidden = !order; $("#rwin").hidden = !!order;
+    if (!order) { podium.innerHTML = ""; confetti(0); return; }
+    podium.innerHTML = [1, 0, 2].map((k) => {
+      const c = order[k];
+      return `<div style="--c:${colorOf(c.i)};--p:${c.i};--top:${TOP[k]}">${cup && k === 0 ? '<i class="cup"></i>' : ""}`
+        + `<i class="face"></i><i class="step" style="--k:${k}"></i><span class="name">${escape(nameOf(c.i))}</span></div>`;
+    }).join("");
+    confetti(cup ? 48 : 24);
+  }
+  // coriandoli che cadono: pezzi a caso tra i 62 del foglio, ognuno col suo giro e la sua velocità
+  function confetti(n) {
+    $("#confetti").innerHTML = Array.from({ length: n }, () => {
+      const p = (Math.random() * 62) | 0, r = (v) => (Math.random() * v).toFixed(2);
+      return `<i style="--cx:${p % 8};--cy:${p >> 3};--x:${r(100)}%;--d:${(3 + Math.random() * 3).toFixed(2)}s;--w:-${r(6)}s;`
+        + `--dx:${((Math.random() - 0.5) * 16).toFixed(1)}cqw;--r:${((Math.random() - 0.5) * 1440) | 0}deg"></i>`;
+    }).join("");
+  }
+
   function renderTrial() {
+    renderPodium(null);
     const c = cars[0], r = records[recKey(trackNo)], best = Math.min(...trialLaps);
     $("#rround").textContent = `Prova a tempo · ${trackTitle(trackNo)}`;
     $("#rtitle").textContent = c.done ? `${nameOf(c.i)}: ${fmt(c.time)}` : `${nameOf(c.i)}: non arrivato`;
@@ -731,6 +756,7 @@
     if (solo !== null) return renderTrial();
     const order = standings();
     const top = lastRound() ? order[0] : cars.find((c) => c.place === 1);
+    renderPodium(lastRound() ? order : [...cars].sort((a, b) => a.place - b.place), lastRound());
     $("#rround").textContent = lastRound() ? `Coppa finita · ${TRACKS.length} piste` : `Gara ${trackNo + 1} di ${TRACKS.length} · ${trackTitle(trackNo)}`;
     $("#rtitle").textContent = lastRound() ? `${nameOf(top.i)} vince la coppa!` : `Vince ${nameOf(top.i)}!`;
     $("#rwin").style.setProperty("--p", top.i); $("#rwin").style.setProperty("--c", colorOf(top.i));

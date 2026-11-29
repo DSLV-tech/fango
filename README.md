@@ -24,6 +24,7 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   un'auto trasparente, rifà quel giro insieme al giocatore più avanti
 - «ULTIMO GIRO!» a tutto schermo quando la prima auto entra nell'ultimo giro
 - frecce verdi e rosse sui riquadri a ogni sorpasso
+- podio nei risultati coi primi tre, coriandoli, e la coppa per chi vince la coppa
 - avviso «contromano» sulla TV e sul telefono a chi va nel verso sbagliato
 - prova a tempo: NITRO in sala d'attesa e si corre da soli contro il fantasma del record;
   nei risultati START riprova, NITRO passa alla pista dopo
@@ -83,4 +84,5 @@ auto ricollegandosi; nel frattempo la guida il computer.
   `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp` e
   `pozzanghere.webp` (6 celle da 200 px, nei tratti di fango e d'acqua), `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
-  l'acqua che schizza entrando nelle pozze), `logo`, `nitro`, `volante`
+  l'acqua che schizza entrando nelle pozze), `podio.webp` (gradini 1, 2, 3 e coppa, 4 celle uguali) e
+  `coriandoli.webp` (62 pezzetti in celle da 48 px) per i risultati, `logo`, `nitro`, `volante`

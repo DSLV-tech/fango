@@ -96,6 +96,24 @@
     #results { position: absolute; inset: 0; display: grid; grid-template-columns: auto auto; place-content: center; align-items: center; gap: 4cqw;
       background: rgba(18,10,5,.88); font-style: italic; }
     #rwin { width: 24cqw; border-radius: 2cqw; border: .5cqw solid var(--c); background-color: color-mix(in srgb, var(--c) 25%, rgba(0,0,0,.5)); }
+    /* podio di Gemini (img/podio.webp: gradini 1, 2, 3 e coppa, celle uguali, appoggiati sul
+       fondo): colonne 2-1-3, il ritratto del pilota sul piano del suo gradino. --top è dove
+       comincia il gradino nella cella, in % della larghezza (i margini in % seguono la larghezza) */
+    #results > :not(#confetti) { position: relative; z-index: 1; }
+    #podium { display: grid; grid-template-columns: repeat(3, 13cqw); align-items: end; gap: .4cqw; }
+    #podium > div { display: flex; flex-direction: column; align-items: center; }
+    #podium .face { width: 72%; border-radius: 1cqw; border: .35cqw solid var(--c); background-color: color-mix(in srgb, var(--c) 25%, rgba(0,0,0,.5));
+      position: relative; z-index: 1; margin-bottom: calc(-1 * var(--top) - 4%); }
+    #podium .step, #podium .cup { width: 100%; aspect-ratio: 365 / 369; background: url(img/podio.webp) calc(var(--k) * 100% / 3) 0 / 400% 100% no-repeat; }
+    #podium .cup { --k: 3; width: 70%; margin-bottom: -6%; filter: drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.5)); }
+    #podium .name { margin-top: .5cqw; font-size: 1.6cqw; font-weight: 900; text-transform: uppercase; color: var(--ink); }
+    /* coriandoli di Gemini (img/coriandoli.webp, 8×8 celle da 48 px): cadono girando dietro al testo */
+    #confetti { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    #confetti i { position: absolute; top: -6cqw; left: var(--x); width: 2.6cqw; aspect-ratio: 1;
+      background: url(img/coriandoli.webp) calc(var(--cx) * 100% / 7) calc(var(--cy) * 100% / 7) / 800% 800% no-repeat;
+      animation: fall var(--d) linear var(--w) infinite; }
+    @keyframes fall { to { transform: translate(var(--dx), 70cqw) rotate(var(--r)); } }
+    @media (prefers-reduced-motion: reduce) { #confetti { display: none; } }
     #rtitle { margin: 0 0 1.6cqw; font-size: 6cqw; font-weight: 900; line-height: 1; color: var(--warm); -webkit-text-stroke: .3cqw #5a2410; paint-order: stroke fill; }
     #rround { margin: 0 0 .4cqw; font-size: 1.8cqw; color: var(--dim); text-transform: uppercase; }
     #rlist { list-style: none; margin: 0; padding: 0; width: 56cqw; display: grid; gap: .8cqw; }
@@ -141,7 +159,9 @@
     <div id="pause" hidden><b>PAUSA</b><small>START o Esc per riprendere</small></div>
 
     <section id="results" hidden>
+      <div id="confetti"></div>
       <i id="rwin" class="face"></i>
+      <div id="podium" hidden></div>
       <div>
         <p id="rround"></p>
         <h2 id="rtitle"></h2>
@@ -156,6 +176,6 @@
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
   <script src="sim.js?v=6"></script>
-  <script src="game.js?v=31"></script>
+  <script src="game.js?v=33"></script>
 </body>
 </html>

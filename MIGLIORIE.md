@@ -49,8 +49,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## 2. Estetica — interfaccia TV
 
 - **Semaforo di partenza** disegnato da Gemini al posto del 3-2-1 di solo testo. *Medio · S*
-- **Podio nei risultati.** Le tre auto sul podio, coriandoli, la coppa disegnata da Gemini a fine
-  coppa. *Alto · M*
 - **Transizioni tra le schermate.** Oggi `show()` accende e spegne di colpo; una dissolvenza di
   200 ms (no motion se `prefers-reduced-motion`). *Basso · S*
 - **Classifica dei record più ricca.** I primi 3 tempi per pista invece del solo migliore, così
@@ -150,9 +148,16 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Podio nei risultati e daltonismo (Rocco e Tina): si nota subito.
+2. Daltonismo (Rocco e Tina) e semaforo di partenza di Gemini: si nota subito.
 
 ## Fatto
+
+- **Podio nei risultati.** Gemini ha disegnato i tre gradini, la coppa e i coriandoli
+  (`img/podio.webp`: gradini 1, 2, 3 e coppa in 4 celle uguali, appoggiati sul fondo;
+  `img/coriandoli.webp`: 62 pezzetti in celle da 48 px). Nei risultati i primi tre (della gara, o
+  della coppa all'ultima pista) stanno sui gradini 2-1-3 col ritratto e il nome, il vincitore della
+  coppa ha la coppa sopra la testa, e i coriandoli cadono girando dietro al testo (24 a fine gara,
+  48 a fine coppa; niente con `prefers-reduced-motion`). Nella prova a tempo resta il ritratto.
 
 - **Cambi di posizione.** Nel riquadro di chi sorpassa compare per 1,5 s una freccia verde ▲
   accanto alla posizione, in quello di chi viene sorpassato una rossa ▼. La posizione mostrata
