@@ -14,8 +14,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   soprattutto nei salti. *Medio · S*
 - **Rollio e beccheggio finti.** Leggera deformazione dello sprite in curva e in frenata
   (scala 0,97 sull'asse laterale, spostamento di 1 px): dà peso alle auto. *Medio · S*
-- **Fiamma del nitro disegnata da Gemini.** Oggi sono due triangoli in codice. Un foglio di 3–4
-  frame animati. *Medio · S (+ asset)*
 - **Testacoda leggibile.** Durante lo `spin` aggiungere stelline o un cerchio di polvere attorno
   all'auto e un suono di sgommata: oggi si vede solo l'auto che ruota. *Medio · S*
 - **Ripartenza con un gancio.** Quando un'auto incastrata viene rimessa in pista (`unstick`),
@@ -48,7 +46,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## 2. Estetica — interfaccia TV
 
-- **Semaforo di partenza** disegnato da Gemini al posto del 3-2-1 di solo testo. *Medio · S*
 - **Transizioni tra le schermate.** Oggi `show()` accende e spegne di colpo; una dissolvenza di
   200 ms (no motion se `prefers-reduced-motion`). *Basso · S*
 - **Classifica dei record più ricca.** I primi 3 tempi per pista invece del solo migliore, così
@@ -146,9 +143,16 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Semaforo di partenza e fiamma del nitro di Gemini: si nota subito.
+2. Ombra vera delle auto e testacoda leggibile: si nota subito.
 
 ## Fatto
+
+- **Semaforo di partenza e fiamma del nitro di Gemini.** Il conto alla rovescia è il semaforo
+  (`img/semaforo.webp`, 6 stati: spento, 1-2-3 rosse, verde, verde col lampo del via, scalati e
+  appoggiati sulla stessa traversa perché Gemini li aveva disegnati di misure diverse), con «VIA!»
+  sotto. La fiammata del nitro (`img/nitro-fiamma.webp`, 4×2 fotogrammi con l'attacco sul bordo
+  destro) fa lo scoppio all'accensione e poi tremola in loop, attaccata al paraurti posteriore; va
+  col tempo della gara, quindi in pausa si ferma, e si spegne in 0,15 s.
 
 - **Daltonismo.** Rossa e verde (Rocco e Tina) per un daltonico rosso-verde sono dello stesso
   oliva. Il numero che Gemini ha dipinto sul tetto (1 rossa, 2 blu, 3 gialla, 4 verde) ora è il

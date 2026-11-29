@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "fango", "pozzanghere", "schizzi", "spruzzi"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "fango", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -257,7 +257,13 @@
   let solo = null, trialLaps = [];
   const carOf = (i) => cars.find((c) => c.i === i);
 
+  // fiammata del nitro: lunga FLAME_W px di gioco, un fotogramma ogni FLAME_FPS s; nitroAt è
+  // quando ogni auto l'ha accesa (tempo di gara)
+  const FLAME_W = 17, FLAME_FPS = 0.05;
+  let nitroAt = [];
+
   function setupRace() {
+    nitroAt = [];
     // un seme nuovo a ogni gara: il computer non guida mai due volte uguale
     // dalla seconda gara della coppa si parte al contrario della classifica: l'ultimo in pole,
     // il primo in fondo. Va calcolata prima di cambiare gara: standings() legge le auto di prima.
@@ -283,7 +289,7 @@
 
   // dagli eventi della gara: suoni, vibrazioni, particelle e l'archivio dei record
   const FX = {
-    nitro: (e) => { sfx("nitro"); Net.rumble(e.i, 60); },
+    nitro: (e) => { sfx("nitro"); Net.rumble(e.i, 60); nitroAt[e.i] = race.time; },
     land: (e) => { burst(e.x, e.y, 10, T.def.dirt, 60); Net.rumble(e.i, 50); sfx("land"); },
     enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia"][e.s], e.v); },
     wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 6, "#e8e0d0", 40); },
@@ -473,9 +479,21 @@
     ctx.save(); ctx.translate(x, y - lift * 0.6); ctx.rotate(a);
     const k = 1 + lift / 90; ctx.scale(k, k);
     if (c.boost > 0) {             // fiammata del nitro, sotto l'auto
-      const L = 9 + Math.random() * 6;
-      ctx.fillStyle = "#ff6a2a"; ctx.beginPath(); ctx.moveTo(-8, -3.5); ctx.lineTo(-8 - L, 0); ctx.lineTo(-8, 3.5); ctx.fill();
-      ctx.fillStyle = "#ffd04a"; ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(-8 - L * 0.6, 0); ctx.lineTo(-8, 2); ctx.fill();
+      if (ART["nitro-fiamma"]) {
+        // nitro-fiamma.webp di Gemini, 4×2 fotogrammi da 259×222 con l'attacco sul bordo destro:
+        // la riga sotto è lo scoppio all'accensione, quella sopra il tremolio in loop.
+        // Il tempo è quello della gara, così in pausa la fiamma si ferma.
+        const t = race.time - (nitroAt[c.i] ?? -1), burst = t < 4 * FLAME_FPS;
+        const f = burst ? 4 + Math.floor(t / FLAME_FPS) : Math.floor(t / FLAME_FPS) % 4;
+        const ga = ctx.globalAlpha;
+        ctx.globalAlpha = ga * Math.min(1, c.boost / 0.15);     // si spegne in fretta, non di colpo
+        ctx.drawImage(ART["nitro-fiamma"], (f % 4) * 259, (f >> 2) * 222, 259, 222, -9 - FLAME_W, -FLAME_W * 222 / 259 / 2, FLAME_W, FLAME_W * 222 / 259);
+        ctx.globalAlpha = ga;
+      } else {
+        const L = 9 + Math.random() * 6;
+        ctx.fillStyle = "#ff6a2a"; ctx.beginPath(); ctx.moveTo(-8, -3.5); ctx.lineTo(-8 - L, 0); ctx.lineTo(-8, 3.5); ctx.fill();
+        ctx.fillStyle = "#ffd04a"; ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(-8 - L * 0.6, 0); ctx.lineTo(-8, 2); ctx.fill();
+      }
     }
     if (ART.auto) {
       ctx.rotate(-Math.PI / 2);
@@ -921,7 +939,9 @@
       countdown -= dt;
       const now = Math.ceil(countdown);
       if (now !== before && now > 0) sfx("beep");
-      ui.count.textContent = countdown > 0 ? String(now) : "VIA!";
+      // 4 → spento, 3-2-1 → una, due, tre rosse; al via verde col lampo
+      ui.count.querySelector(".light").style.setProperty("--k", countdown > 0 ? 4 - now : 5);
+      ui.count.querySelector("b").textContent = countdown > 0 ? "" : "VIA!";
       if (countdown <= 0) { phase = "race"; sfx("go"); setTimeout(() => { if (phase === "race") ui.count.hidden = true; }, 700); }
       for (const c of cars) if (Net.input(c.i)?.g) part(c.x + rnd(4), c.y + rnd(4), rnd(20), rnd(20), "rgba(200,200,200,.6)", 0.4, 2);
       renderHud();

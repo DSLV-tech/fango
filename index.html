@@ -76,8 +76,14 @@
     #hud .p u { display: flex; gap: .15cqw; flex: 1; height: .9cqw; padding: .15cqw; background: rgba(0,0,0,.5); border-radius: .2cqw; }
     #hud .p u i { flex: 1; background: #1d3a48; }
     #hud .p u i.on { background: #36c6f0; box-shadow: 0 0 .5cqw #36c6f0; }
-    #count { position: absolute; inset: 0; display: grid; place-content: center; font-size: 17cqw; font-weight: 900; font-style: italic; color: var(--warm);
-      -webkit-text-stroke: .9cqw #5a2410; paint-order: stroke fill; pointer-events: none;
+    /* conto alla rovescia: il semaforo di Gemini (img/semaforo.webp, 6 stati in fila: spento, 1-2-3
+       rosse, verde, verde col lampo del via) e sotto «VIA!» */
+    #count { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; }
+    #count .light { display: block; width: 40cqw; aspect-ratio: 550 / 359; background: url(img/semaforo.webp) calc(var(--k, 0) * 100% / 5) 0 / 600% 100% no-repeat;
+      filter: drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.55)); }
+    #count b:empty { display: none; }
+    #count b { margin-top: -1cqw; font-size: 12cqw; line-height: 1; font-weight: 900; font-style: italic; color: var(--warm);
+      -webkit-text-stroke: .65cqw #5a2410; paint-order: stroke fill; pointer-events: none;
       text-shadow: 0 0 0 #fbefd9, .35cqw .35cqw 0 #fbefd9, -.35cqw .35cqw 0 #fbefd9, .35cqw -.35cqw 0 #fbefd9, -.35cqw -.35cqw 0 #fbefd9, .9cqw .9cqw 0 rgba(0,0,0,.45); }
 
     #lastlap { position: absolute; inset: 0; display: grid; place-content: center; font-size: 9cqw; font-weight: 900; font-style: italic; color: var(--warm);
@@ -159,7 +165,7 @@
 
     <div id="hud" hidden></div>
     <div id="rec" hidden></div>
-    <div id="count" hidden></div>
+    <div id="count" hidden><i class="light"></i><b></b></div>
     <div id="lastlap" hidden>ULTIMO GIRO!</div>
     <div id="pause" hidden><b>PAUSA</b><small>START o Esc per riprendere</small></div>
 
@@ -181,6 +187,6 @@
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
   <script src="sim.js?v=6"></script>
-  <script src="game.js?v=34"></script>
+  <script src="game.js?v=35"></script>
 </body>
 </html>

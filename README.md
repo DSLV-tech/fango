@@ -86,5 +86,6 @@ auto ricollegandosi; nel frattempo la guida il computer.
   `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp` e
   `pozzanghere.webp` (6 celle da 200 px, nei tratti di fango e d'acqua), `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
-  l'acqua che schizza entrando nelle pozze), `podio.webp` (gradini 1, 2, 3 e coppa, 4 celle uguali) e
+  l'acqua che schizza entrando nelle pozze), `semaforo.webp` (6 stati del conto alla rovescia), `nitro-fiamma.webp`
+  (4×2 fotogrammi: tremolio e scoppio), `podio.webp` (gradini 1, 2, 3 e coppa, 4 celle uguali) e
   `coriandoli.webp` (62 pezzetti in celle da 48 px) per i risultati, `logo`, `nitro`, `volante`
