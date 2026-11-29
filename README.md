@@ -87,7 +87,8 @@ auto ricollegandosi; nel frattempo la guida il computer.
 - `pad.html`, `pad.js` — il volante sul telefono
 - `vendor/` — PeerJS 1.5.5 e il generatore di QR (MIT), presi da Codalume
 - `design/` — i bozzetti di Gemini (logo, auto, piloti, piste, TV, telefono): sono il
-  riferimento della grafica, il gioco li segue
+  riferimento della grafica, il gioco li segue. `pista-fiume-torto.webp` e i fogli `fiume-*` e
+  `guadi.webp` in `img/` sono per una pista ancora da costruire (vedi MIGLIORIE.md)
 - `img/` — gli asset disegnati da Gemini e scontornati: `auto.webp` e `piloti.webp`
   (4 celle, nell'ordine dei posti), `*-oggetti.webp` (8 celle da 160 px),
   `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp`,

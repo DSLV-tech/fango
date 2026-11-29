@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };

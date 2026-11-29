@@ -53,7 +53,9 @@
       // due passaggi distavano mezzo giro e non si incontrava quasi nessuno. All'incrocio ogni
       // auto resta sulla sua strada (locate cerca attorno all'indice di prima) e non si può
       // svoltare sull'altra. Niente zone vicino all'incrocio, né salti che lo scavalchino.
-      name: "Crocevia", art: "crocevia", w: 50, ground: ["#5f5a36", "#6b663e", "#524d2e"], dirt: "#b89a64",
+      // È uno sfasciacarrozze: terra grigio-bruna, gomme e carcasse arrugginite.
+      name: "Crocevia", art: "crocevia", w: 50, ground: ["#675f55", "#8e8376", "#4a4239"], dirt: "#9b8e7d",
+      edge: ["#2e2a25", "#7a6e5e"],
       pts: [[75, 200], [90, 95], [210, 55], [350, 62], [428, 130], [480, 190], [518, 240], [572, 245], [595, 190], [572, 135], [518, 140], [480, 190], [428, 250], [355, 315], [275, 282], [185, 322], [90, 295]],
       zones: [{ t: "jump", f: 0.18 }, { t: "bumps", a: 0.24, b: 0.30 }, { t: "water", a: 0.46, b: 0.52 }, { t: "mud", a: 0.72, b: 0.78 }, { t: "water", a: 0.88, b: 0.92 }],
     },

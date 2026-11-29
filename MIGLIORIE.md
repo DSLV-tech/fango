@@ -29,8 +29,18 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Ostacoli che cambiano a ogni giro** (rimasto dalla lista precedente): pozze che si allargano,
   un tronco che cade nella palude, una duna che si sposta. *Alto · M*
 - **Più piste.** Il formato `TRACKS` rende facile aggiungerne: servono i punti della linea centrale,
-  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con quattro piste la coppa dura di
+  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con cinque piste la coppa dura di
   più: forse una scelta di 3 piste a coppa. *Alto · M per pista*
+  Pronte da costruire, con la grafica di Gemini già in `design/` e `img/`:
+  - **Fiume Torto**: un circuito di campagna che attraversa un fiume in tre guadi, dove la corrente
+    spinge le auto di lato (una spinta lungo la normale della pista, sempre nel verso del fiume).
+    Ci sono `pista-fiume-torto.webp`, `fiume-terreno`, `fiume-strada`, `fiume-oggetti` e
+    `guadi.webp` (3 celle da 200 px, l'acqua che scorre verso destra; nella prima la corrente si
+    vede poco). Il foglio dei guadi andrebbe rifatto con 6 celle.
+  - **Valle dei Soffioni** (getti di vapore a tempo), **Cantiere** (asfalto veloce e chiazze
+    d'olio) e **Miniera Buia** (una galleria dove si vedono solo i fari): la grafica è ancora
+    da chiedere a Gemini, quattro fogli per pista (bozzetto, texture, oggetti, il foglio della
+    meccanica).
 - **Anteprima della pista nella sala d'attesa**, con l'indicazione del verso (dritto / al contrario).
   *Medio · S*
 
