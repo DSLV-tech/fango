@@ -6,14 +6,15 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
 
 - 4 piloti, ognuno con la sua auto: Rocco (rossa), Nina (blu), Bruno (gialla), Tina (verde);
   chi entra dal telefono guida l'auto del posto che gli tocca, col proprio nome
-- 3 piste (Cava Rossa, Palude Vecchia, Dune Alte), 3 giri ciascuna
-- coppa sulle 3 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
+- 4 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato), 3 giri ciascuna
+- coppa sulle 4 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
   conta l'ultima gara; tornando alla sala d'attesa la coppa ricomincia. Dalla seconda
   gara si parte al contrario della classifica: l'ultimo in pole, il primo in fondo
-- salti, fango, acqua e dossi che cambiano aderenza e velocità
+- salti, fango, acqua e dossi che cambiano aderenza e velocità; sulle lastre di ghiaccio del
+  Lago Gelato le gomme non mordono e in curva l'auto pattina di traverso
 - le auto si sporcano passando nel fango e l'acqua ne lava via una parte: si vede
   chi ha preso la strada peggiore; entrando in una pozza l'acqua schizza ai lati
-- suoni delle superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi,
+- suoni delle superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi, cric e fruscio sul ghiaccio,
   sgommata nel testacoda
 - nitro: 3 a testa, altre bombolette compaiono sulla pista
 - urti tra auto, vibrazione sul telefono a urti, atterraggi e traguardo; chi viene
@@ -86,8 +87,9 @@ auto ricollegandosi; nel frattempo la guida il computer.
   riferimento della grafica, il gioco li segue
 - `img/` — gli asset disegnati da Gemini e scontornati: `auto.webp` e `piloti.webp`
   (4 celle, nell'ordine dei posti), `*-oggetti.webp` (8 celle da 160 px),
-  `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp` e
-  `pozzanghere.webp` (6 celle da 200 px, nei tratti di fango e d'acqua), `schizzi.webp`
+  `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp`,
+  `pozzanghere.webp` e `ghiaccio.webp` (6 celle da 200 px, nei tratti di fango, d'acqua e di
+  ghiaccio), `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
   l'acqua che schizza entrando nelle pozze), `semaforo.webp` (6 stati del conto alla rovescia), `testacoda.webp`
   (8 celle da 160 px: vortici, sbuffi di polvere, stelline; anche la polvere e gli atterraggi), `nitro-fiamma.webp`

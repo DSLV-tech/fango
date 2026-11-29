@@ -19,7 +19,9 @@
   // ------------------------------------------------------------ piste
   // pts: punti di controllo della linea centrale (chiusa, Catmull-Rom); w: larghezza.
   // Le zone sono frazioni della lunghezza del giro (0 = traguardo).
-  // art, ground e dirt servono solo al disegno.
+  // art, ground, dirt, edge (terrapieno scuro e chiaro), shade (bordi dello schermo) e dustTint
+  // (quanto la polvere prende il colore dirt) servono solo al disegno; gli ultimi tre hanno un
+  // valore di serie, per le piste di terra.
   const TRACKS = [
     {
       name: "Cava Rossa", art: "cava", w: 50, ground: ["#6b3f26", "#7a4a2c", "#5c3520"], dirt: "#c58a52",
@@ -35,6 +37,14 @@
       name: "Dune Alte", art: "dune", w: 48, ground: ["#c9a46a", "#d4b078", "#b8915a"], dirt: "#e6c690",
       pts: [[72, 205], [92, 82], [200, 58], [232, 160], [322, 196], [360, 92], [470, 58], [580, 100], [572, 222], [500, 265], [380, 322], [252, 282], [132, 322]],
       zones: [{ t: "jump", f: 0.08 }, { t: "bumps", a: 0.20, b: 0.27 }, { t: "jump", f: 0.42 }, { t: "mud", a: 0.55, b: 0.60 }, { t: "jump", f: 0.74 }, { t: "bumps", a: 0.84, b: 0.92 }],
+    },
+    {
+      // neve battuta e tre lastre di ghiaccio: due nelle curve in alto, dove si pattina di
+      // traverso, e una sul rettilineo in fondo
+      name: "Lago Gelato", art: "lago", w: 52, ground: ["#dfe8f0", "#eef3f8", "#c9d6e2"], dirt: "#eef4fa",
+      edge: ["#3e4c5e", "#a9bccd"], shade: "rgba(12,22,40,.5)", dustTint: 0.75,
+      pts: [[100, 290], [78, 170], [110, 70], [230, 60], [290, 130], [250, 210], [330, 235], [420, 190], [400, 90], [500, 55], [585, 110], [570, 230], [480, 300], [330, 325], [200, 318]],
+      zones: [{ t: "ice", a: 0.14, b: 0.27 }, { t: "jump", f: 0.36 }, { t: "ice", a: 0.46, b: 0.57 }, { t: "bumps", a: 0.64, b: 0.70 }, { t: "jump", f: 0.76 }, { t: "ice", a: 0.83, b: 0.93 }],
     },
   ];
 
@@ -111,8 +121,8 @@
       tx[i] = dx / l; ty[i] = dy / l;
     }
     const step = total / N;
-    const surf = new Uint8Array(N), jump = new Uint8Array(N);   // 0 terra, 1 fango, 2 acqua, 3 dossi
-    const SURF = { mud: 1, water: 2, bumps: 3 };
+    const surf = new Uint8Array(N), jump = new Uint8Array(N);   // 0 terra, 1 fango, 2 acqua, 3 dossi, 4 ghiaccio
+    const SURF = { mud: 1, water: 2, bumps: 3, ice: 4 };
     for (const z of def.zones) {
       if (z.t === "jump") { const i = Math.round(z.f * N); for (let k = 0; k < 3; k++) jump[(i + k) % N] = 1; continue; }
       for (let i = Math.round(z.a * N); i < Math.round(z.b * N); i++) surf[i % N] = SURF[z.t];
@@ -146,6 +156,9 @@
     { acc: 0.5, drag: 2.4, grip: 0.55 },     // fango
     { acc: 0.65, drag: 2.0, grip: 0.7 },     // acqua
     { acc: 0.9, drag: 1.2, grip: 0.8 },      // dossi
+    // ghiaccio: le gomme non mordono, si accelera piano e si scivola a lungo. In curva l'auto
+    // gira ma la velocità la segue solo per 1 - slide: continua di traverso, pattinando
+    { acc: 0.45, drag: 0.5, grip: 0.14, slide: 0.7 },
   ];
   const IDLE = { s: 0, g: 0, r: 0, n: 0 };
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -155,7 +168,8 @@
   //   humans[i]  il posto è di un giocatore (anche se ora è scollegato): conta per la
   //              rimonta e per chiudere la gara; senza, vale «ha i comandi»
   // e restituisce gli eventi del passo, { type, i, … }:
-  //   nitro, land {x, y}, enter {s, x, y, a, v} (entra su fango 1, acqua 2 o dossi 3:
+  //   nitro, land {x, y, v, s} (atterra da un salto: velocità verticale, superficie),
+  //   enter {s, x, y, a, v} (entra su fango 1, acqua 2, dossi 3 o ghiaccio 4:
   //   superficie, posizione, direzione, velocità),
   //   wall {x, y, v}, bump {j, v}, spin {x, y}, pick {x, y},
   //   unstick {x, y} (dove era incastrata), lap {n, t}, finish,
@@ -273,9 +287,16 @@
       const rate = (back ? P.steerOut : P.steerIn) * dt;
       c.steer += Math.max(-rate, Math.min(rate, want - c.steer));
       const turnScale = Math.min(1, 0.4 + Math.abs(fwd) / 80) * (air ? 0.35 : 1);
-      c.a += c.steer * P.turn * turnScale * dt * (fwd < P.steerBack ? -1 : 1);
+      const turn = c.steer * P.turn * turnScale * dt * (fwd < P.steerBack ? -1 : 1);
+      c.a += turn;
 
       if (!air) {
+        // di solito la velocità gira tutta insieme all'auto; dove la superficie fa scivolare
+        // (slide) ne segue solo una parte, il resto resta di traverso e lo smaltisce la presa
+        if (sf.slide) {
+          const h = c.a - turn * (1 - sf.slide), hx = Math.cos(h), hy = Math.sin(h);
+          fwd = c.vx * hx + c.vy * hy; lat = -c.vx * hy + c.vy * hx;
+        }
         let acc = inp.g ? P.accel * sf.acc * c.rubber : 0;
         // retromarcia: prima frena, poi va indietro piano
         if (inp.r && !inp.g) acc = fwd > 10 ? -P.accel * 1.6 : fwd > -P.reverse ? -P.accel * 0.55 * sf.acc : 0;

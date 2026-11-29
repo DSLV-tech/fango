@@ -275,3 +275,24 @@ for (const [no, def] of TRACKS.entries()) {
     }
   });
 }
+
+test("sul ghiaccio l'auto che sterza continua di traverso, sulla terra no", () => {
+  // stessa auto, stessa velocità, sterzo tutto a destra per 0,15 s (circa 35° di svolta, senza
+  // arrivare al bordo): sul ghiaccio la velocità segue il muso solo in parte (slide, ~14°), sulla terra tutta (0°)
+  const track = TRACKS.findIndex((t) => t.zones.some((z) => z.t === "ice"));
+  assert.ok(track >= 0, "nessuna pista col ghiaccio");
+  const slip = (surf) => {
+    const r = Sim.race({ track, seed: 5 }), T = r.T, c = r.cars[0];
+    for (const o of r.cars.slice(1)) Object.assign(o, { x: -500, y: -500, done: true });
+    const zone = [...T.surf.keys()].filter((i) => T.surf[i] === surf && !T.jump[i]);
+    const k = zone[Math.floor(zone.length / 2)], a = Math.atan2(T.ty[k], T.tx[k]);
+    placeOn(r, c, k);
+    Object.assign(c, { a, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, idx: k, ghost: 0 });
+    while (r.time < 0.15) assert.equal(ofType(r.step([{ s: 1, g: 1, r: 0, n: 0 }]), "wall").length, 0, "contro il bordo");
+    const d = Math.atan2(c.vy, c.vx) - c.a;
+    return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI;
+  };
+  const ice = slip(4), dirt = slip(0);
+  assert.ok(ice > 8, `sul ghiaccio solo ${ice.toFixed(1)}° di traverso`);
+  assert.ok(dirt < 2, `sulla terra ${dirt.toFixed(1)}° di traverso`);
+});

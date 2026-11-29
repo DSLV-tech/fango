@@ -29,7 +29,8 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Ostacoli che cambiano a ogni giro** (rimasto dalla lista precedente): pozze che si allargano,
   un tronco che cade nella palude, una duna che si sposta. *Alto · M*
 - **Più piste.** Il formato `TRACKS` rende facile aggiungerne: servono i punti della linea centrale,
-  le zone e i tre fogli di Gemini (terreno, strada, oggetti). *Alto · M per pista*
+  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con quattro piste la coppa dura di
+  più: forse una scelta di 3 piste a coppa. *Alto · M per pista*
 - **Anteprima della pista nella sala d'attesa**, con l'indicazione del verso (dritto / al contrario).
   *Medio · S*
 
@@ -137,6 +138,22 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 2. Segni delle gomme che sbiadiscono: dopo tre giri il fango è tutto nero.
 
 ## Fatto
+
+- **Lago Gelato, una pista di ghiaccio.** La quarta pista della coppa: neve battuta attorno a un
+  lago ghiacciato, con tre tratti di ghiaccio (due nelle curve in alto, uno sul rettilineo in
+  fondo), due salti e dei dossi. Il ghiaccio è la superficie 4 di `sim.js`: si accelera piano, si
+  scivola a lungo e, novità della fisica, la velocità segue la sterzata solo per il 30%
+  (`slide: 0.7`); il resto resta di traverso e lo smaltisce la poca presa. Prima la velocità
+  girava sempre tutta con l'auto, quindi abbassare la presa non bastava a far scivolare: il
+  computer andava di traverso in media a 3 px/s, ora a ~28. Su 40 gare tra computer: ~2 urti
+  contro il bordo sul ghiaccio per gara, nessuna rimessa in pista, gare di 48 s contro i 43-46
+  delle altre piste. Un test fissa la differenza: stessa sterzata, 14° di traverso sul ghiaccio,
+  0° sulla terra. Grafica di Gemini (`design/pista-lago-gelato.webp`, `img/lago-*.webp`,
+  `img/ghiaccio.webp`); sul ghiaccio i segni delle gomme sono graffi bianchi, i trucioli
+  escono solo pattinando, e suonano un cric all'ingresso e un fruscio sotto le ruote. Ogni pista
+  può avere i suoi colori del terrapieno (`edge`), dei bordi (`shade`) e quanto la polvere prende
+  il colore della terra (`dustTint`): qui è neve.
+  Da provare a mano: come si guida sul ghiaccio col telefono, che nei test non si vede.
 
 - **Polvere, zolle e gocce di Gemini, atterraggi più forti.** Le particelle non sono più
   quadratini: la polvere sono gli sbuffi di `testacoda.webp` (celle 2-5), tinti un po' col colore

@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "fango", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -91,36 +91,43 @@
     const line = (f) => { g.beginPath(); for (let i = 0; i <= T.N; i++) g.lineTo(...across(i % T.N, f)); };
     g.lineJoin = "round"; g.lineCap = "round";
     path(); g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = def.w + 18; g.stroke();      // ombra del terrapieno
-    path(); g.strokeStyle = "#3b2618"; g.lineWidth = def.w + 10; g.stroke();
-    path(); g.strokeStyle = "#8a6440"; g.lineWidth = def.w + 4; g.stroke();
+    const [edgeDark, edgeLight] = def.edge || ["#3b2618", "#8a6440"];
+    path(); g.strokeStyle = edgeDark; g.lineWidth = def.w + 10; g.stroke();
+    path(); g.strokeStyle = edgeLight; g.lineWidth = def.w + 4; g.stroke();
     path(); g.strokeStyle = tex("strada", def.dirt); g.lineWidth = def.w; g.stroke();
     // solchi lasciati dalle gomme
     g.lineWidth = 1.2;
     for (const f of [-0.55, -0.3, 0.3, 0.55]) { line(f); g.strokeStyle = "rgba(40,20,5,.12)"; g.stroke(); }
 
-    // fango e acqua su un foglio a parte, ritagliato sulla forma della pista
+    // fango, acqua e ghiaccio su un foglio a parte, ritagliato sulla forma della pista
     const pc = document.createElement("canvas"); pc.width = W * S; pc.height = H * S;
     const pg = pc.getContext("2d"); pg.scale(S, S);
-    // pozze di fango (1) e d'acqua (2) disegnate da Gemini: fango.webp e pozzanghere.webp,
-    // 6 celle da 200 px ciascuno. Se un foglio manca, chiazze tonde disegnate qui.
-    const POOLS = { 1: ART.fango, 2: ART.pozzanghere }, blobs = [];
+    // pozze di fango (1), d'acqua (2) e lastre di ghiaccio (4) disegnate da Gemini: fango.webp,
+    // pozzanghere.webp e ghiaccio.webp, 6 celle da 200 px ciascuno. Se un foglio manca, chiazze
+    // tonde disegnate qui: bordo, due tinte per il fondo (la prima nel p dei casi), riflesso.
+    const POOLS = { 1: ART.fango, 2: ART.pozzanghere, 4: ART.ghiaccio }, blobs = [];
+    const BLOB = {
+      1: { rim: "#2e1b0c", fill: ["#5a3a1e", "#4a2e17"], p: 0.6, shine: "rgba(255,225,190,.16)" },
+      2: { rim: "#24506f", fill: ["#3d78a8", "#5a9ac8"], p: 0.7, shine: "rgba(255,255,255,.35)" },
+      4: { rim: "#7d9fbd", fill: ["#cfe6f5", "#b5d6ee"], p: 0.6, shine: "rgba(255,255,255,.7)" },
+    };
     for (let i = 0; i < T.N; i++) {
       const s = T.surf[i];
-      if ((s === 1 || s === 2) && !POOLS[s]) for (let k = 0; k < 3; k++) blobs.push({ s, p: across(i, (R() * 2 - 1) * 0.7), r: T.hw * (0.35 + R() * 0.3) });
+      if (BLOB[s] && !POOLS[s]) for (let k = 0; k < 3; k++) blobs.push({ s, p: across(i, (R() * 2 - 1) * 0.7), r: T.hw * (0.35 + R() * 0.3) });
     }
     // prima il bordo scuro, poi la pozza: si legge come un avvallamento
-    for (const b of blobs) { pg.fillStyle = b.s === 1 ? "#2e1b0c" : "#24506f"; pg.beginPath(); pg.arc(...b.p, b.r + 1.6, 0, 7); pg.fill(); }
+    for (const b of blobs) { pg.fillStyle = BLOB[b.s].rim; pg.beginPath(); pg.arc(...b.p, b.r + 1.6, 0, 7); pg.fill(); }
     for (const b of blobs) {
-      pg.fillStyle = b.s === 1 ? (R() < 0.6 ? "#5a3a1e" : "#4a2e17") : (R() < 0.7 ? "#3d78a8" : "#5a9ac8");
+      const k = BLOB[b.s]; pg.fillStyle = k.fill[R() < k.p ? 0 : 1];
       pg.beginPath(); pg.arc(...b.p, b.r, 0, 7); pg.fill();
     }
     for (const b of blobs) if (R() < 0.35) {      // riflessi
-      pg.fillStyle = b.s === 1 ? "rgba(255,225,190,.16)" : "rgba(255,255,255,.35)";
+      pg.fillStyle = BLOB[b.s].shine;
       pg.beginPath(); pg.ellipse(b.p[0] - b.r * 0.3, b.p[1] - b.r * 0.35, b.r * 0.35, b.r * 0.15, -0.4, 0, 7); pg.fill();
     }
-    // Ogni tratto di fango o d'acqua ha alcune pozze in fila, col lato lungo nel verso della
-    // strada, una dopo l'altra senza sovrapporsi (i bordi non si coprono), allungate quanto
-    // basta a coprire tutto il tratto in cui la superficie frena.
+    // Ogni tratto di fango, d'acqua o di ghiaccio ha alcune pozze in fila, col lato lungo nel
+    // verso della strada, una dopo l'altra senza sovrapporsi (i bordi non si coprono), allungate
+    // quanto basta a coprire tutto il tratto in cui la superficie frena o fa scivolare.
     for (let a = 0; a < T.N; a++) {
       const sf = T.surf[a], pools = POOLS[sf];
       if (!pools || sf === T.surf[(a - 1 + T.N) % T.N]) continue;
@@ -227,7 +234,7 @@
     }
     // bordi scuri come nei bozzetti delle piste
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
-    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(20,10,4,.55)");
+    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, def.shade || "rgba(20,10,4,.55)");
     g.fillStyle = v; g.fillRect(0, 0, W, H);
     return c;
   }
@@ -296,7 +303,7 @@
     bg = paintTrack(T);
     newSkid();
     parts = []; splashes = []; dizzy = []; shakeA = 0;
-    makeDust(T.def.dirt);
+    makeDust(T.def.dirt, T.def.dustTint ?? 0.4);
     mud = [0, 0, 0, 0];
     dirt = [];
     for (const c of cars) dirt[c.i] = dirtOf(race.seed + c.i * 7919);
@@ -312,7 +319,7 @@
   const FX = {
     nitro: (e) => { sfx("nitro"); Net.rumble(e.i, 60); nitroAt[e.i] = race.time; },
     land: (e) => { landFx(e); Net.rumble(e.i, e.v > HARD_LANDING ? 50 : 30); sfx("land"); },
-    enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia"][e.s], e.v); },
+    enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia", "cric"][e.s], e.v); },
     wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 5, DUST, 40, 2.5, T.def.dirt); },
     bump: (e) => { sfx("bump", e.v); Net.rumble(e.i, 40); Net.rumble(e.j, 40); },
     spin: (e) => { Net.rumble(e.i, 120); spinFx(e); sfx("sgommata"); },
@@ -343,12 +350,15 @@
     const moving = Math.min(1, speed / 40);
     if (s === 1) mud[c.i] = Math.min(1, mud[c.i] + MUD_GAIN * moving * dt);
     else if (s === 2) mud[c.i] *= Math.exp(-MUD_WASH * moving * dt);
+    // sul ghiaccio le gomme lo graffiano di bianco
     if (Math.abs(lat) > 28 || c.boost > 0 || s === 1) {
-      skidG.fillStyle = s === 1 ? "rgba(40,22,8,.35)" : "rgba(50,30,15,.16)";
+      skidG.fillStyle = s === 1 ? "rgba(40,22,8,.35)" : s === 4 ? "rgba(255,255,255,.3)" : "rgba(50,30,15,.16)";
       for (const side of [-1, 1]) skidG.fillRect(c.x - fx * 5 - fy * 3.5 * side - 1, c.y - fy * 5 + fx * 3.5 * side - 1, 2, 2);
     }
-    // dalle ruote dietro: polvere su terra e dossi, zolle nel fango (tirate più indietro), gocce nell'acqua
-    if (speed > 30 && Math.random() < dt * (s === 0 ? 10 : 25)) {
+    // dalle ruote dietro: polvere su terra e dossi, zolle nel fango (tirate più indietro), gocce
+    // nell'acqua; sul ghiaccio trucioli (la polvere, tinta di bianco) solo pattinando di traverso
+    const rate = s === 0 ? 10 : s === 4 ? Math.min(25, Math.abs(lat) / 2) : 25;
+    if (speed > 30 && Math.random() < dt * rate) {
       const x = c.x - fx * 8, y = c.y - fy * 8, life = 0.5 + Math.random() * 0.4;
       if (s === 1) part(x, y, -c.vx * 0.35 + rnd(30), -c.vy * 0.35 + rnd(30), CLOD, life * 0.7, 1.8 + Math.random() * 1.4, MUD_COL);
       else if (s === 2) part(x, y, -c.vx * 0.25 + rnd(25), -c.vy * 0.25 + rnd(25), DROP, life * 0.7, 3 + Math.random() * 2, WATER_COL);
@@ -389,21 +399,21 @@
   // piccolo arco, crescono e tornano piccole come lanciate in aria. Le scintille (nitro,
   // bombolette) sono pallini a tinta unita. Senza i fogli, tutto torna a quadratini.
   const DUST = 0, CLOD = 1, DROP = 2, SPARK = 3, VARIANTS = [4, 3, 2, 1];
-  const GRAIN = 40, DUST_TINT = 0.4, MUD_COL = "#4a2e17", WATER_COL = "#a8d8f0";
+  const GRAIN = 40, MUD_COL = "#4a2e17", WATER_COL = "#a8d8f0";
   let grains = null, dustArt = null;
   const rnd = (m) => (Math.random() * 2 - 1) * m;
 
-  // dustArt: testacoda.webp con vortici e sbuffi tinti un po' col colore della terra della
-  // pista (le stelline no); grains: i pezzi piccoli, dimezzati due volte perché da 160 a 40 px
-  // in un colpo solo lo smoothing li sgrana
-  function makeDust(dirtCol) {
+  // dustArt: testacoda.webp con vortici e sbuffi tinti col colore della terra della pista per
+  // tint (le stelline no); grains: i pezzi piccoli, dimezzati due volte perché da 160 a 40 px in
+  // un colpo solo lo smoothing li sgrana
+  function makeDust(dirtCol, tint) {
     dustArt = grains = null;
     const td = ART.testacoda;
     if (!td) return;
     dustArt = document.createElement("canvas"); dustArt.width = td.width; dustArt.height = td.height;
     const d = dustArt.getContext("2d");
     d.drawImage(td, 0, 0);
-    d.globalCompositeOperation = "source-atop"; d.globalAlpha = DUST_TINT; d.fillStyle = dirtCol;
+    d.globalCompositeOperation = "source-atop"; d.globalAlpha = tint; d.fillStyle = dirtCol;
     d.fillRect(0, 0, 4 * CELL, CELL); d.fillRect(0, CELL, 2 * CELL, CELL);
     if (!ART.schizzi || !ART.spruzzi) return;
     let src = document.createElement("canvas"); src.width = 4 * CELL; src.height = 3 * CELL;
@@ -796,7 +806,7 @@
     noise(dur * 0.8, vol * 0.6, 3500, { type: "highpass", q: 0.7 });
   }
   // suoni che non si sovrappongono a se stessi: al più uno ogni tanti secondi
-  const GAP = { hit: 0.08, bump: 0.08, ciaff: 0.06, splash: 0.06, ghiaia: 0.06, squelch: 0.1, sgommata: 0.25 }, lastAt = {};
+  const GAP = { hit: 0.08, bump: 0.08, ciaff: 0.06, splash: 0.06, ghiaia: 0.06, cric: 0.06, squelch: 0.1, sgommata: 0.25 }, lastAt = {};
   function sfx(name, v = 0) {
     if (!ac) return;
     if (GAP[name]) { if (clock - (lastAt[name] ?? -1) < GAP[name]) return; lastAt[name] = clock; }
@@ -809,11 +819,12 @@
       hit: () => noise(0.12, Math.min(0.3, v / 300), 300),
       bump: () => noise(0.1, Math.min(0.25, v / 300), 500),
       land: () => noise(0.15, 0.2, 200),
-      // superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi, sgommata nel testacoda
+      // superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi, cric sul ghiaccio, sgommata nel testacoda
       ciaff: () => { noise(0.22, 0.2 * k, 900, { q: 1.6, to: 220 }); tone(170, 0.12, "sine", 0.08 * k, -110); },
       squelch: () => noise(0.12, 0.2, 700, { q: 2, to: 260 }),
       splash: () => { noise(0.45, 0.16 * k, 2600, { q: 0.8, to: 700 }); noise(0.3, 0.14 * k, 500, { type: "lowpass", q: 0.7 }); },
       ghiaia: () => noise(0.14, 0.12 * k, 3200, { q: 1.2, to: 1800 }),
+      cric: () => { noise(0.16, 0.1 * k, 5200, { q: 3, to: 2600 }); tone(1900, 0.06, "triangle", 0.03 * k, -700); },
       sgommata: () => screech(0.55, 0.07),
       record: () => [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => tone(f, 0.12, "square", 0.09), k * 70)),
       contromano: () => [330, 247].forEach((f, k) => setTimeout(() => tone(f, 0.16, "square", 0.1), k * 170)),
@@ -837,7 +848,8 @@
   const GRIT = [null,
     { type: "lowpass", freq: 320, q: 0.7, vol: 0.15, ref: 60 },      // fango
     { type: "bandpass", freq: 1100, q: 0.6, vol: 0.09, ref: 120 },   // acqua
-    { type: "bandpass", freq: 2600, q: 0.9, vol: 0.07, ref: 120 }];  // dossi
+    { type: "bandpass", freq: 2600, q: 0.9, vol: 0.07, ref: 120 },   // dossi
+    { type: "highpass", freq: 4200, q: 0.7, vol: 0.05, ref: 140 }];  // ghiaccio: il fruscio delle gomme che pattinano
   function surfaceSound(dt) {
     if (!grit) return;
     const t = ac.currentTime;
