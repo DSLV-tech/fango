@@ -6,8 +6,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
 
 - 4 piloti, ognuno con la sua auto: Rocco (rossa), Nina (blu), Bruno (gialla), Tina (verde);
   chi entra dal telefono guida l'auto del posto che gli tocca, col proprio nome
-- 5 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia), 3 giri ciascuna
-- coppa sulle 5 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
+- 6 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia, Fiume Torto), 3 giri ciascuna
+- coppa sulle 6 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
   conta l'ultima gara; tornando alla sala d'attesa la coppa ricomincia. Dalla seconda
   gara si parte al contrario della classifica: l'ultimo in pole, il primo in fondo
 - salti, fango, acqua e dossi che cambiano aderenza e velocità; sulle lastre di ghiaccio del
@@ -15,6 +15,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
 - Crocevia è un otto che si incrocia in piano: all'incrocio si può trovare un'auto di
   traverso, e chi viene preso di fianco fa testacoda. L'anello piccolo è un quarto di giro,
   così ci si incontra con chi è poco più avanti o poco più indietro, non solo coi doppiati
+- Fiume Torto gira attorno a due torrenti che si uniscono e li guada tre volte: nei guadi la
+  corrente spinge le auto di lato, verso valle, e chi non corregge finisce contro il bordo di sassi
 - le auto si sporcano passando nel fango e l'acqua ne lava via una parte: si vede
   chi ha preso la strada peggiore; entrando in una pozza l'acqua schizza ai lati
 - suoni delle superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi, cric e fruscio sul ghiaccio,
@@ -87,13 +89,13 @@ auto ricollegandosi; nel frattempo la guida il computer.
 - `pad.html`, `pad.js` — il volante sul telefono
 - `vendor/` — PeerJS 1.5.5 e il generatore di QR (MIT), presi da Codalume
 - `design/` — i bozzetti di Gemini (logo, auto, piloti, piste, TV, telefono): sono il
-  riferimento della grafica, il gioco li segue. `pista-fiume-torto.webp` e i fogli `fiume-*` e
-  `guadi.webp` in `img/` sono per una pista ancora da costruire (vedi MIGLIORIE.md)
+  riferimento della grafica, il gioco li segue
 - `img/` — gli asset disegnati da Gemini e scontornati: `auto.webp` e `piloti.webp`
   (4 celle, nell'ordine dei posti), `*-oggetti.webp` (8 celle da 160 px),
   `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp`,
   `pozzanghere.webp` e `ghiaccio.webp` (6 celle da 200 px, nei tratti di fango, d'acqua e di
-  ghiaccio), `schizzi.webp`
+  ghiaccio), `guadi.webp` (3 celle da 200 px, i guadi di Fiume Torto; l'acqua scorre verso destra),
+  `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
   l'acqua che schizza entrando nelle pozze), `semaforo.webp` (6 stati del conto alla rovescia), `testacoda.webp`
   (8 celle da 160 px: vortici, sbuffi di polvere, stelline; anche la polvere e gli atterraggi), `nitro-fiamma.webp`

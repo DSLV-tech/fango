@@ -21,7 +21,8 @@
   // Le zone sono frazioni della lunghezza del giro (0 = traguardo).
   // art, ground, dirt, edge (terrapieno scuro e chiaro), shade (bordi dello schermo) e dustTint
   // (quanto la polvere prende il colore dirt) servono solo al disegno; gli ultimi tre hanno un
-  // valore di serie, per le piste di terra.
+  // valore di serie, per le piste di terra. river è il fiume coi suoi guadi (vedi river più sotto);
+  // bank, anche questo solo per il disegno, le celle del foglio degli oggetti che stanno sulle rive.
   const TRACKS = [
     {
       name: "Cava Rossa", art: "cava", w: 50, ground: ["#6b3f26", "#7a4a2c", "#5c3520"], dirt: "#c58a52",
@@ -59,6 +60,23 @@
       pts: [[75, 200], [90, 95], [210, 55], [350, 62], [428, 130], [480, 190], [518, 240], [572, 245], [595, 190], [572, 135], [518, 140], [480, 190], [428, 250], [355, 315], [275, 282], [185, 322], [90, 295]],
       zones: [{ t: "jump", f: 0.18 }, { t: "bumps", a: 0.24, b: 0.30 }, { t: "water", a: 0.46, b: 0.52 }, { t: "mud", a: 0.72, b: 0.78 }, { t: "water", a: 0.88, b: 0.92 }],
     },
+    {
+      // un circuito di campagna attorno al punto in cui due torrenti si uniscono: il fiume ha tre
+      // bracci, da sinistra, da destra e verso il basso, e la pista li guada tutti e tre (un giro
+      // chiuso che attraversa un fiume da un bordo all'altro lo guaderebbe un numero pari di
+      // volte). I guadi sono di traverso alla corrente, che spinge di lato: nel primo e nel terzo
+      // verso l'interno del giro, nel secondo verso l'esterno. Al contrario il fiume è lo stesso e
+      // spinge verso le stesse parti del giro.
+      name: "Fiume Torto", art: "fiume", w: 50, ground: ["#72af2d", "#80b041", "#5e9426"], dirt: "#a5998a",
+      edge: ["#2b2418", "#6f6046"], bank: [1, 3, 5, 6, 7],      // canneto, ciottoli, barca, pontile, airone
+      pts: [[230, 58], [330, 56], [395, 78], [415, 135], [470, 152], [525, 116], [565, 68], [607, 104], [604, 185], [590, 268], [545, 318], [440, 322], [322, 322], [190, 324], [100, 312], [60, 255], [62, 165], [72, 100], [120, 62]],
+      zones: [{ t: "jump", f: 0.06 }, { t: "mud", a: 0.16, b: 0.21 }, { t: "bumps", a: 0.52, b: 0.565 }, { t: "jump", f: 0.70 }, { t: "mud", a: 0.905, b: 0.95 }],
+      river: { w: 44, arms: [
+        [[-30, 175], [60, 168], [130, 190], [200, 215], [260, 236], [320, 250]],
+        [[670, 182], [600, 182], [540, 196], [480, 230], [410, 236], [360, 246], [320, 250]],
+        [[320, 250], [338, 284], [322, 322], [324, 360], [316, 392]],
+      ] },
+    },
   ];
 
   // al contrario: stessi punti in ordine inverso (il traguardo resta su pts[0]) e zone
@@ -75,16 +93,17 @@
     const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
     return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
   }
-  // linea chiusa ricampionata a passo costante (circa STEP px)
-  function resample(dense) {
-    const cum = [0];
-    for (let i = 1; i <= dense.length; i++) { const a = dense[i - 1], b = dense[i % dense.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-    const total = cum[cum.length - 1], N = Math.floor(total / STEP);
+  // linea chiusa ricampionata a passo costante (circa STEP px); aperta (open) per i bracci del
+  // fiume, che hanno un inizio e una fine: lì anche l'ultimo punto è un campione
+  function resample(dense, open = false) {
+    const n = dense.length, segs = open ? n - 1 : n, cum = [0];
+    for (let i = 1; i <= segs; i++) { const a = dense[i - 1], b = dense[i % n]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const total = cum[segs], N = Math.floor(total / STEP) + (open ? 1 : 0);
     const x = new Float32Array(N), y = new Float32Array(N);
     let j = 0;
     for (let i = 0; i < N; i++) {
-      const d = i * total / N;
-      while (cum[j + 1] < d) j++;
+      const d = i * total / (open ? N - 1 : N);
+      while (j < segs - 1 && cum[j + 1] < d) j++;
       const u = (d - cum[j]) / (cum[j + 1] - cum[j] || 1), a = dense[j], b = dense[(j + 1) % dense.length];
       x[i] = a[0] + (b[0] - a[0]) * u; y[i] = a[1] + (b[1] - a[1]) * u;
     }
@@ -140,7 +159,50 @@
       if (z.t === "jump") { const i = Math.round(z.f * N); for (let k = 0; k < 3; k++) jump[(i + k) % N] = 1; continue; }
       for (let i = Math.round(z.a * N); i < Math.round(z.b * N); i++) surf[i % N] = SURF[z.t];
     }
-    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw: def.w / 2 };
+    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw: def.w / 2, ...river(def, x, y, surf) };
+  }
+
+  // Il fiume (def.river): bracci aperti che scorrono dal primo all'ultimo punto, larghi w. Dove
+  // la pista lo attraversa c'è un guado: acqua (superficie 2) e una corrente che spinge le auto
+  // a valle, cx e cy in px/s² per ogni punto della pista. È più forte in mezzo al fiume e si
+  // spegne verso le rive. Il fiume sta nelle coordinate dello schermo, quindi al contrario la
+  // corrente spinge dalla stessa parte. fords: per ogni guado il punto della pista più vicino al
+  // filo dell'acqua e il verso della corrente lì, per il disegno.
+  const CURRENT = 300, FORD_EDGE = 4;     // spinta in mezzo al fiume; acqua bassa oltre le rive, in px
+  function river(def, x, y, surf) {
+    if (!def.river) return {};
+    const arms = def.river.arms.map((P) => {
+      const n = P.length, at = (k) => P[Math.max(0, Math.min(n - 1, k))], dense = [];
+      for (let i = 0; i < n - 1; i++) for (let k = 0; k < 30; k++) dense.push(catmull(at(i - 1), at(i), at(i + 1), at(i + 2), k / 30));
+      dense.push(P[n - 1]);
+      const r = resample(dense, true), ftx = new Float32Array(r.N), fty = new Float32Array(r.N);
+      for (let i = 0; i < r.N; i++) {
+        const a = Math.max(0, i - 1), b = Math.min(r.N - 1, i + 1), dx = r.x[b] - r.x[a], dy = r.y[b] - r.y[a], l = Math.hypot(dx, dy) || 1;
+        ftx[i] = dx / l; fty[i] = dy / l;
+      }
+      return { N: r.N, x: r.x, y: r.y, tx: ftx, ty: fty };
+    });
+    const N = x.length, rw = def.river.w / 2, cx = new Float32Array(N), cy = new Float32Array(N), dist = new Float32Array(N), flow = [];
+    for (let i = 0; i < N; i++) {
+      let bd = Infinity, fx = 0, fy = 0;
+      for (const A of arms) for (let k = 0; k < A.N; k++) {
+        const d = Math.hypot(x[i] - A.x[k], y[i] - A.y[k]);
+        if (d < bd) { bd = d; fx = A.tx[k]; fy = A.ty[k]; }
+      }
+      dist[i] = bd; flow[i] = [fx, fy];
+      if (bd < rw + FORD_EDGE) surf[i] = 2;
+      if (bd < rw) { const k = CURRENT * (1 - (bd / rw) ** 2); cx[i] = fx * k; cy[i] = fy * k; }
+    }
+    // un guado per ogni tratto di pista dentro il fiume: dove è più vicino al filo dell'acqua
+    const fords = [];
+    for (let i = 0; i < N; i++) {
+      if (dist[i] >= rw || dist[(i - 1 + N) % N] < rw) continue;
+      let c = i;
+      for (let k = i; dist[k % N] < rw; k++) if (dist[k % N] < dist[c % N]) c = k;
+      c %= N;
+      fords.push({ i: c, fx: flow[c][0], fy: flow[c][1] });
+    }
+    return { river: { arms, w: def.river.w }, cx, cy, fords };
   }
 
   // punto della linea centrale più vicino: cerca attorno all'indice di prima
@@ -320,6 +382,8 @@
         lat *= Math.exp(-P.grip * sf.grip * (spin ? 0.15 : 1) * dt);
         const nx = Math.cos(c.a), ny = Math.sin(c.a);
         c.vx = nx * fwd - ny * lat; c.vy = ny * fwd + nx * lat;
+        // nei guadi la corrente spinge a valle; la presa delle gomme ne smaltisce la parte di traverso
+        if (T.cx) { c.vx += T.cx[c.idx] * dt; c.vy += T.cy[c.idx] * dt; }
       } else {
         c.vx *= Math.exp(-0.15 * dt); c.vy *= Math.exp(-0.15 * dt);
       }

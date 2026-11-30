@@ -120,10 +120,11 @@ test("rimessa in pista subito dopo il traguardo, non torna mai dietro la linea",
 test("si entra su fango, acqua e dossi: dentro la zona, al più una volta per zona a giro", () => {
   const NAME = { 1: "mud", 2: "water", 3: "bumps" };
   for (const [track, def] of TRACKS.entries()) {
-    const r = Sim.race({ track, seed: 3 });
+    const r = Sim.race({ track, seed: 3 }), { surf, N } = r.T;
     const events = run(r);
     for (const s of [1, 2, 3]) {
-      const zones = def.zones.filter((z) => z.t === NAME[s]).length;
+      // i tratti di quella superficie: le zone, e per l'acqua anche i guadi del fiume
+      const zones = [...surf.keys()].filter((i) => surf[i] === s && surf[(i - 1 + N) % N] !== s).length;
       for (const c of r.cars) {
         const into = ofType(events, "enter", c.i).filter((e) => e.s === s);
         assert.ok(into.length <= zones * LAPS, `${def.name}, auto ${c.i}, ${NAME[s]}: ${into.length} ingressi`);
@@ -348,4 +349,36 @@ test("sul ghiaccio l'auto che sterza continua di traverso, sulla terra no", () =
   const ice = slip(4), dirt = slip(0);
   assert.ok(ice > 8, `sul ghiaccio solo ${ice.toFixed(1)}° di traverso`);
   assert.ok(dirt < 2, `sulla terra ${dirt.toFixed(1)}° di traverso`);
+});
+
+test("Fiume Torto: tre guadi di traverso alla corrente, che porta l'auto a valle", () => {
+  const no = TRACKS.findIndex((t) => t.river);
+  assert.ok(no >= 0, "nessuna pista col fiume");
+  const fords = (rev) => Sim.buildTrack(Sim.trackDef(no, rev)).fords;
+  for (const rev of [false, true]) {
+    assert.equal(fords(rev).length, 3, "tre guadi");
+    fords(rev).forEach((f, k) => {
+      // stessa auto, stessi comandi (dritta, col gas) per 0,8 s dal guado meno 12 punti: con la
+      // corrente finisce più a valle che senza
+      const cross = (current) => {
+        const r = Sim.race({ track: no, rev, seed: 1 }), T = r.T, c = r.cars[0];
+        for (const o of r.cars.slice(1)) Object.assign(o, { x: -500, y: -500, done: true });
+        if (!current) { T.cx.fill(0); T.cy.fill(0); }
+        const j = (f.i - 12 + T.N) % T.N, a = Math.atan2(T.ty[j], T.tx[j]);
+        Object.assign(c, { x: T.x[j], y: T.y[j], a, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, idx: j });
+        assert.equal(T.surf[f.i], 2, "il guado è acqua");
+        assert.ok(Math.abs(f.fx * T.tx[f.i] + f.fy * T.ty[f.i]) < 0.35, "la corrente va di traverso alla strada");
+        while (r.time < 0.8) r.step([{ s: 0, g: 1, r: 0, n: 0 }]);
+        return [c.x, c.y];
+      };
+      const [x1, y1] = cross(true), [x0, y0] = cross(false), drift = (x1 - x0) * f.fx + (y1 - y0) * f.fy;
+      assert.ok(drift > 8, `${rev ? "al contrario, " : ""}guado ${k + 1}: solo ${drift.toFixed(1)} px a valle`);
+    });
+  }
+  // il fiume è lo stesso: al contrario i guadi sono negli stessi punti e la corrente spinge dalla stessa parte
+  for (const f of fords(false)) {
+    const F = Sim.buildTrack(Sim.trackDef(no, false)), R = Sim.buildTrack(Sim.trackDef(no, true));
+    const g = fords(true).find((g) => Math.hypot(R.x[g.i] - F.x[f.i], R.y[g.i] - F.y[f.i]) < 8);
+    assert.ok(g && g.fx * f.fx + g.fy * f.fy > 0.95, "stesso guado, stessa corrente");
+  }
 });

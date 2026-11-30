@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -98,6 +98,7 @@
     // solchi lasciati dalle gomme
     g.lineWidth = 1.2;
     for (const f of [-0.55, -0.3, 0.3, 0.55]) { line(f); g.strokeStyle = "rgba(40,20,5,.12)"; g.stroke(); }
+    if (T.river) paintRiver(g, T, R);
 
     // fango, acqua e ghiaccio su un foglio a parte, ritagliato sulla forma della pista
     const pc = document.createElement("canvas"); pc.width = W * S; pc.height = H * S;
@@ -132,6 +133,7 @@
       const sf = T.surf[a], pools = POOLS[sf];
       if (!pools || sf === T.surf[(a - 1 + T.N) % T.N]) continue;
       let n = 0; while (n < T.N && T.surf[(a + n) % T.N] === sf) n++;
+      if (T.fords && T.fords.some((f) => (f.i - a + T.N) % T.N < n)) continue;
       // il fango invece si sovrappone bene (bordo di fango su fango): pozze fitte che
       // seguono anche le curve strette
       const mud = sf === 1, len = n * T.step, k = Math.max(1, Math.round(len / (T.hw * (mud ? 1 : 2.6))));
@@ -147,6 +149,7 @@
     pg.beginPath(); pg.moveTo(T.x[0], T.y[0]); for (let i = 1; i < T.N; i++) pg.lineTo(T.x[i], T.y[i]); pg.closePath();
     pg.lineJoin = "round"; pg.lineWidth = def.w + 2; pg.strokeStyle = "#000"; pg.stroke();
     g.drawImage(pc, 0, 0, W, H);
+    if (T.fords) paintFords(g, T);
     for (let i = 0; i < T.N; i++) {
       if (T.surf[i] === 2 && !POOLS[2] && R() < 0.25) { const [px, py] = across(i, (R() * 2 - 1) * 0.6); g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(px, py, 3 + R() * 4, 1); }
       if (T.surf[i] === 3 && i % 3 === 0) {
@@ -215,20 +218,35 @@
       g.save(); g.translate(px, py); g.rotate(Math.atan2(T.ty[0], T.tx[0])); g.fillRect(0, -def.w / 24, 4, def.w / 12 + 0.3); g.restore();
     }
     // oggetti di contorno, lontano dalla pista e senza sovrapporsi
+    // Sulle piste col fiume gli oggetti di riva (def.bank: canneti, barche…) stanno sulle rive,
+    // un po' nell'acqua; gli altri lontano dal fiume.
     const props = ART[`${def.art}-oggetti`], placed = [];
     if (props) {
       g.shadowColor = "rgba(0,0,0,.5)"; g.shadowOffsetX = 3; g.shadowOffsetY = 4; g.shadowBlur = 4;
-      for (let k = 0; k < 400 && placed.length < 42; k++) {
-        const size = 15 + R() * 13, px = 8 + R() * (W - 16), py = 8 + R() * (H - 16);
-        let d = Infinity;
-        for (let i = 0; i < T.N; i += 2) d = Math.min(d, Math.hypot(px - T.x[i], py - T.y[i]));
-        if (d < T.hw + 9 + size / 2) continue;
-        if (placed.some((q) => Math.hypot(q[0] - px, q[1] - py) < (q[2] + size) * 0.5)) continue;
+      const bank = def.bank || [], land = [0, 1, 2, 3, 4, 5, 6, 7].filter((n) => !bank.includes(n));
+      const arms = T.river ? T.river.arms : [], rw = T.river ? T.river.w / 2 : 0;
+      const near = (px, py, xs, ys, n) => { let d = Infinity; for (let i = 0; i < n; i += 2) d = Math.min(d, Math.hypot(px - xs[i], py - ys[i])); return d; };
+      const fromRiver = (px, py) => Math.min(Infinity, ...arms.map((A) => near(px, py, A.x, A.y, A.N)));
+      const put = (px, py, size, cells) => {
+        if (near(px, py, T.x, T.y, T.N) < T.hw + 9 + size / 2) return false;
+        if (placed.some((q) => Math.hypot(q[0] - px, q[1] - py) < (q[2] + size) * 0.5)) return false;
         placed.push([px, py, size]);
-        const n = (R() * 8) | 0;
+        const n = cells[(R() * cells.length) | 0];
         g.save(); g.translate(px, py); if (R() < 0.5) g.scale(-1, 1);
         g.drawImage(props, (n % 4) * CELL, (n >> 2) * CELL, CELL, CELL, -size / 2, -size / 2, size, size);
         g.restore();
+        return true;
+      };
+      for (let k = 0, n = 0; k < 300 && n < 16 && bank.length && arms.length; k++) {
+        const A = arms[(R() * arms.length) | 0], j = (R() * A.N) | 0, size = 14 + R() * 10, o = (R() < 0.5 ? -1 : 1) * (rw + size * (0.1 + R() * 0.3));
+        // alla confluenza la riva di un braccio può cadere in mezzo a un altro
+        if (fromRiver(A.x[j] - A.ty[j] * o, A.y[j] + A.tx[j] * o) < rw + size * 0.05) continue;
+        if (put(A.x[j] - A.ty[j] * o, A.y[j] + A.tx[j] * o, size, bank)) n++;
+      }
+      for (let k = 0; k < 400 && placed.length < 42; k++) {
+        const size = 15 + R() * 13, px = 8 + R() * (W - 16), py = 8 + R() * (H - 16);
+        if (arms.length && fromRiver(px, py) < rw + 4 + size / 2) continue;
+        put(px, py, size, land);
       }
       g.shadowColor = "transparent";
     }
@@ -237,6 +255,70 @@
     v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, def.shade || "rgba(20,10,4,.55)");
     g.fillStyle = v; g.fillRect(0, 0, W, H);
     return c;
+  }
+
+  // Il fiume, come nel bozzetto di Fiume Torto: rive di sassi grigi, acqua verde-azzurra più
+  // scura nel mezzo, righe di schiuma nel verso della corrente. A strati, un braccio dopo l'altro,
+  // così alla confluenza l'acqua di un braccio copre le rive dell'altro.
+  const RIVER = { outline: "#26332c", shore: "#9b9a92", water: "#4f979a", deep: "rgba(56,128,141,.6)", stones: ["#8f8e86", "#a9a79e", "#7e7e7a", "#b5b2a8"] };
+  // una linea lungo un braccio, spostata di f px di lato; wave la fa ondeggiare un po' attorno a f
+  const riverLine = (A, f, wave = 0, ph = 0) => {
+    const p = new Path2D();
+    for (let i = 0; i < A.N; i++) { const o = f + wave * Math.sin(i * 0.11 + ph); p.lineTo(A.x[i] - A.ty[i] * o, A.y[i] + A.tx[i] * o); }
+    return p;
+  };
+  function paintRiver(g, T, R) {
+    const { arms, w } = T.river, rw = w / 2;
+    const layer = (width, style) => { g.lineWidth = width; g.strokeStyle = style; for (const A of arms) g.stroke(riverLine(A, 0)); };
+    layer(w + 11, RIVER.outline);
+    layer(w + 8, RIVER.shore);
+    // sassi lungo le due rive, col contorno scuro
+    for (const A of arms) for (let i = 0; i < A.N; i++) for (const side of [-1, 1]) {
+      if (R() < 0.35) continue;
+      const o = side * (rw + 1.5 + (R() - 0.5) * 3), r = 1.3 + R() * 1.6, px = A.x[i] - A.ty[i] * o, py = A.y[i] + A.tx[i] * o;
+      g.fillStyle = RIVER.outline; g.beginPath(); g.ellipse(px, py, r + 0.6, r * 0.8 + 0.6, R() * 3, 0, 7); g.fill();
+      g.fillStyle = RIVER.stones[(R() * 4) | 0]; g.beginPath(); g.ellipse(px, py, r, r * 0.8, R() * 3, 0, 7); g.fill();
+    }
+    layer(w, RIVER.water);
+    layer(w * 0.62, RIVER.deep);
+    layer(w * 0.3, RIVER.deep);
+    // righe di schiuma ferme: tratti corti lungo la corrente
+    g.lineWidth = 0.9;
+    for (const A of arms) for (let k = 0; k < A.N / 5; k++) {
+      const i = (R() * (A.N - 8)) | 0, n = 3 + ((R() * 5) | 0), f = (R() * 2 - 1) * rw * 0.75;
+      g.strokeStyle = R() < 0.6 ? "rgba(255,255,255,.75)" : "rgba(170,225,228,.8)";
+      g.beginPath(); for (let j = i; j < i + n; j++) g.lineTo(A.x[j] - A.ty[j] * f, A.y[j] + A.tx[j] * f); g.stroke();
+    }
+  }
+  // un guado dove la pista attraversa il fiume: acqua bassa nel bordo di sassi del foglio guadi.webp
+  // (celle da 200 px, la corrente verso destra), girata nel verso della corrente e larga quanto la
+  // strada coi suoi argini, così il bordo di sassi segna dove finisce il guado
+  function paintFords(g, T) {
+    if (!ART.guadi) return;
+    T.fords.forEach((f, k) => {
+      const wide = T.def.w + 16, len = T.river.w + 10, cell = 1 + (k % 2);    // la cella 0 ha poca corrente
+      g.save(); g.translate(T.x[f.i], T.y[f.i]); g.rotate(Math.atan2(f.fy, f.fx));
+      g.drawImage(ART.guadi, cell * 200 + 2, 46, 196, 108, -wide / 2, -len / 2, wide, len);
+      g.restore();
+    });
+  }
+  // la schiuma che scorre col fiume, a ogni fotogramma: tratteggi lungo la corrente che avanzano
+  // con il tempo di gara (in pausa si fermano)
+  let flowLines = [];
+  function makeFlow() {
+    flowLines = [];
+    if (!T.river) return;
+    const rw = T.river.w / 2;
+    // righe che ondeggiano e tratti di lunghezze diverse: dritte e regolari sembravano le strisce di una strada
+    for (const A of T.river.arms) [-0.6, -0.2, 0.25, 0.6].forEach((f, k) =>
+      flowLines.push({ p: riverLine(A, f * rw, rw * 0.18, k * 1.7), dash: [[5, 11, 2, 19], [3, 15, 7, 23], [6, 21, 3, 9], [2, 13, 5, 27]][k], o: k * 7 }));
+  }
+  function drawFlow() {
+    if (!flowLines.length) return;
+    ctx.save();
+    ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineCap = "round";
+    for (const l of flowLines) { ctx.setLineDash(l.dash); ctx.lineDashOffset = l.o - race.time * 32; ctx.stroke(l.p); }
+    ctx.restore();
   }
 
   // ------------------------------------------------------------ gara
@@ -301,6 +383,7 @@
     shownPlace = []; placeSeen = []; placeFlash = []; tagT = [0, 0, 0, 0];
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
+    makeFlow();
     newSkid();
     parts = []; splashes = []; dizzy = []; shakeA = 0;
     makeDust(T.def.dirt, T.def.dustTint ?? 0.4);
@@ -350,8 +433,9 @@
     const moving = Math.min(1, speed / 40);
     if (s === 1) mud[c.i] = Math.min(1, mud[c.i] + MUD_GAIN * moving * dt);
     else if (s === 2) mud[c.i] *= Math.exp(-MUD_WASH * moving * dt);
-    // sul ghiaccio le gomme lo graffiano di bianco
-    if (Math.abs(lat) > 28 || c.boost > 0 || s === 1) {
+    // sul ghiaccio le gomme lo graffiano di bianco; nell'acqua non lasciano segni (nei guadi la
+    // corrente porta l'auto di traverso, e li lasciava sull'acqua)
+    if (s !== 2 && (Math.abs(lat) > 28 || c.boost > 0 || s === 1)) {
       skidG.fillStyle = s === 1 ? "rgba(40,22,8,.35)" : s === 4 ? "rgba(255,255,255,.3)" : "rgba(50,30,15,.16)";
       for (const side of [-1, 1]) skidG.fillRect(c.x - fx * 5 - fy * 3.5 * side - 1, c.y - fy * 5 + fx * 3.5 * side - 1, 2, 2);
     }
@@ -729,6 +813,7 @@
     if (shakeA) { ctx.fillStyle = "#1a120c"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(1, 0, 0, 1, ox * S, oy * S); }
     ctx.drawImage(bg, 0, 0); ctx.drawImage(skid, 0, 0);
     ctx.setTransform(S, 0, 0, S, ox * S, oy * S);
+    drawFlow();
     drawSplashes(false);
     for (const p of race.pickups) {
       const bob = Math.sin(p.t * 6) * 1.2, glow = 0.35 + 0.2 * Math.sin(p.t * 8);
