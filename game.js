@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "soffioni-terreno", "soffioni-strada", "soffioni-oggetti", "soffione", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -210,6 +210,8 @@
       g.setLineDash([]);
     }
     g.lineCap = "round";
+    // le bocche dei soffioni, spente: il bordo di zolfo segna fin dove arriva il getto
+    if (ART.soffione) for (const v of T.vents) ventCell(g, 0, v.x, v.y, VENT_SIZE);
     // traguardo a scacchi
     for (let k = -6; k < 6; k++) for (let r = 0; r < 2; r++) {
       const o = (k + 0.5) * (def.w / 12), a = r * 4 - 4;
@@ -321,6 +323,51 @@
     ctx.restore();
   }
 
+  // I soffioni (vedi sim.js): soffione.webp di Gemini, celle da 200 px. 0 la bocca spenta (nello
+  // sfondo), 1 e 2 la bocca che ribolle (l'avviso, alternate), 3 il getto che parte, 4 e 5 il getto
+  // pieno, 6 e 7 nuvolette di vapore. VENT_SIZE: la bocca col bordo di zolfo, grande quanto il getto.
+  const VENT_SIZE = Sim.VENT_R * 2.4;
+  const ventCell = (g, k, x, y, size, rot = 0) => {
+    g.save(); g.translate(x, y); if (rot) g.rotate(rot);
+    g.drawImage(ART.soffione, (k % 4) * 200, (k >> 2) * 200, 200, 200, -size / 2, -size / 2, size, size);
+    g.restore();
+  };
+  let steam = [];         // nuvolette che si staccano dai soffioni, salgono e svaniscono
+  function puff(x, y, n, sp, size, life) {
+    for (let k = 0; k < n; k++)
+      steam.push({ x: x + rnd(3), y: y + rnd(3), vx: rnd(sp), vy: rnd(sp) - sp * 0.4, t: 0, life: life * (0.7 + Math.random() * 0.6),
+        size: size * (0.7 + Math.random() * 0.6), cell: 6 + ((Math.random() * 2) | 0), rot: Math.random() * 7 });
+  }
+  function updateSteam(dt) {
+    for (const p of steam) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-1.5 * dt); p.vy = p.vy * Math.exp(-1.5 * dt) - 6 * dt; }
+    steam = steam.filter((p) => p.t < p.life);
+    for (const v of race.vents) {
+      if (v.state === 1 && Math.random() < dt * 5) puff(v.x, v.y, 1, 6, 6, 0.7);         // ribolle: fili di vapore
+      if (v.state === 2 && Math.random() < dt * 16) puff(v.x, v.y, 1, 28, 11, 1);        // soffia: nuvole che si allargano
+    }
+  }
+  // sotto le auto: la bocca che ribolle, e ribolle ancora sotto il getto
+  function drawVentMouths() {
+    if (!ART.soffione) return;
+    for (const v of race.vents) if (v.state) ventCell(ctx, 1 + (Math.floor(v.at / 0.12) % 2), v.x, v.y, VENT_SIZE);
+  }
+  // sopra le auto: il getto, che cresce in un quarto di secondo e svanisce alla fine, e le nuvolette
+  function drawSteam() {
+    if (!ART.soffione) return;
+    for (const p of steam) {
+      ctx.globalAlpha = 0.75 * (1 - p.t / p.life);
+      ventCell(ctx, p.cell, p.x, p.y, p.size * (1 + p.t / p.life), p.rot + p.t * 0.6);
+    }
+    for (const v of race.vents) {
+      if (v.state !== 2) continue;
+      const grow = Math.min(1, v.at / 0.25), out = Math.max(0, Math.min(1, (Sim.VENT_BLOW - v.at) / 0.3));
+      ctx.globalAlpha = 0.9 * out;
+      ventCell(ctx, 3, v.x, v.y - 2, VENT_SIZE * 1.3);
+      ventCell(ctx, 4 + (Math.floor(v.at / 0.1) % 2), v.x, v.y - 8 * grow, VENT_SIZE * (1.2 + 1.4 * grow), v.at * 0.8);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // ------------------------------------------------------------ gara
   let race = null, T = null, cars = [], bg = null, skid = null, skidG = null;
   let parts = [], trackNo = 0;
@@ -385,7 +432,7 @@
     bg = paintTrack(T);
     makeFlow();
     newSkid();
-    parts = []; splashes = []; dizzy = []; shakeA = 0;
+    parts = []; splashes = []; dizzy = []; steam = []; shakeA = 0;
     makeDust(T.def.dirt, T.def.dustTint ?? 0.4);
     mud = [0, 0, 0, 0];
     dirt = [];
@@ -406,6 +453,14 @@
     wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 5, DUST, 40, 2.5, T.def.dirt); },
     bump: (e) => { sfx("bump", e.v); Net.rumble(e.i, 40); Net.rumble(e.j, 40); },
     spin: (e) => { Net.rumble(e.i, 120); spinFx(e); sfx("sgommata"); },
+    // soffioni: il getto che parte (per tutti, piano) e l'auto lanciata in aria, con le stelline ma
+    // senza il vortice di polvere a terra
+    blow: (e) => { sfx("vapore"); puff(e.x, e.y, 4, 22, 10, 0.9); },
+    geyser: (e) => {
+      Net.rumble(e.i, 150); sfx("soffio"); puff(e.x, e.y, 6, 40, 12, 1);
+      dizzy = dizzy.filter((d) => d.i !== e.i);
+      dizzy.push({ i: e.i, t: 0, dir: Math.sign(carOf(e.i)?.spinV || 1), v: (Math.random() * 2) | 0, air: true });
+    },
     pick: (e) => { sfx("pick"); Net.rumble(e.i, 25); burst(e.x, e.y, 8, SPARK, 50, 2, "#7fe0ff"); },
     unstick: (e) => { burst(e.x, e.y, 10, DUST, 50, 4, T.def.dirt); Net.rumble(e.i, 80); tagT[e.i] = TAG_AFTER; },
     lap: (e) => {
@@ -682,7 +737,7 @@
   function drawVortex() {
     for (const d of dizzy) {
       const c = carOf(d.i);
-      if (!c || d.t >= VORTEX_LIFE) continue;
+      if (!c || d.t >= VORTEX_LIFE || d.air) continue;
       const { x, y } = pose(c), size = CAR_SIZE * (1.5 + 0.4 * d.t / VORTEX_LIFE);
       ctx.globalAlpha = 0.85 * fade(d.t, VORTEX_LIFE);
       ctx.save(); ctx.translate(x, y); ctx.rotate(d.dir * d.t * 9);
@@ -814,6 +869,7 @@
     ctx.drawImage(bg, 0, 0); ctx.drawImage(skid, 0, 0);
     ctx.setTransform(S, 0, 0, S, ox * S, oy * S);
     drawFlow();
+    drawVentMouths();
     drawSplashes(false);
     for (const p of race.pickups) {
       const bob = Math.sin(p.t * 6) * 1.2, glow = 0.35 + 0.2 * Math.sin(p.t * 8);
@@ -827,6 +883,7 @@
     drawVortex();
     for (const c of [...cars].sort((a, b) => a.z - b.z)) drawCar(c);
     drawSplashes(true);
+    drawSteam();
     drawStars();
     drawTags();
   }
@@ -911,6 +968,9 @@
       ghiaia: () => noise(0.14, 0.12 * k, 3200, { q: 1.2, to: 1800 }),
       cric: () => { noise(0.16, 0.1 * k, 5200, { q: 3, to: 2600 }); tone(1900, 0.06, "triangle", 0.03 * k, -700); },
       sgommata: () => screech(0.55, 0.07),
+      // soffioni: il getto che parte è un soffio basso e lontano; chi ci finisce sopra lo sente forte
+      vapore: () => { noise(1.1, 0.045, 3400, { type: "highpass", q: 0.5 }); noise(0.7, 0.05, 260, { type: "lowpass", q: 0.7 }); },
+      soffio: () => { noise(0.9, 0.16, 2600, { q: 0.6, to: 900 }); noise(0.5, 0.14, 180, { type: "lowpass", q: 0.7 }); },
       record: () => [784, 988, 1175, 1568].forEach((f, k) => setTimeout(() => tone(f, 0.12, "square", 0.09), k * 70)),
       contromano: () => [330, 247].forEach((f, k) => setTimeout(() => tone(f, 0.16, "square", 0.1), k * 170)),
       ultimo: () => [659, 659, 880].forEach((f, k) => setTimeout(() => tone(f, k < 2 ? 0.1 : 0.3, "square", 0.1), k * 130)),
@@ -1233,7 +1293,7 @@
         else if (resultsTimer <= 0) toLobby();
       }
     }
-    if (phase !== "pause") { updateParts(dt); updateSplashes(dt); updateDizzy(dt); updateShake(dt); }     // in pausa si ferma anche la polvere
+    if (phase !== "pause") { updateParts(dt); updateSplashes(dt); updateDizzy(dt); updateSteam(dt); updateShake(dt); }     // in pausa si ferma anche la polvere
     lastLapEl.hidden = !(phase === "race" && lastLapT > 0);
     phoneHud(dt);
     engineSound(); surfaceSound(dt);

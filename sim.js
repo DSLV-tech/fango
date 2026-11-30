@@ -77,6 +77,17 @@
         [[320, 250], [338, 284], [322, 322], [324, 360], [316, 392]],
       ] },
     },
+    {
+      // una valle vulcanica con quattro soffioni su un lato della strada: quando ribollono si
+      // passa dall'altra parte, o si va dritti e si spera. Il secondo viene subito dopo un salto:
+      // chi lo prende veloce gli vola sopra anche mentre soffia. Il terzo è appena prima del
+      // tornante che rientra dal basso.
+      name: "Valle dei Soffioni", art: "soffioni", w: 50, ground: ["#969185", "#a39d90", "#7f7a6f"], dirt: "#a8a096",
+      edge: ["#22201e", "#c9c6bb"],
+      pts: [[220, 58], [360, 56], [490, 62], [575, 95], [600, 170], [575, 260], [510, 312], [420, 318], [370, 280], [365, 205], [310, 170], [250, 200], [240, 270], [190, 318], [110, 312], [65, 250], [68, 150], [110, 75]],
+      zones: [{ t: "jump", f: 0.265 }, { t: "mud", a: 0.37, b: 0.42 }, { t: "bumps", a: 0.62, b: 0.67 }, { t: "jump", f: 0.715 }],
+      vents: [{ f: 0.07, o: 0.5 }, { f: 0.295, o: -0.5 }, { f: 0.50, o: 0.5 }, { f: 0.87, o: -0.5 }],
+    },
   ];
 
   // al contrario: stessi punti in ordine inverso (il traguardo resta su pts[0]) e zone
@@ -85,7 +96,9 @@
     const d = TRACKS[no];
     if (!rev) return d;
     return { ...d, pts: [d.pts[0], ...d.pts.slice(1).reverse()],
-      zones: d.zones.map((z) => (z.t === "jump" ? { t: z.t, f: 1 - z.f } : { t: z.t, a: 1 - z.b, b: 1 - z.a })) };
+      zones: d.zones.map((z) => (z.t === "jump" ? { t: z.t, f: 1 - z.f } : { t: z.t, a: 1 - z.b, b: 1 - z.a })),
+      // i soffioni restano dove sono: altro punto del giro e altro lato rispetto al verso di marcia
+      vents: d.vents && d.vents.map((v) => ({ f: (1 - v.f) % 1, o: -v.o })) };
   }
 
   function catmull(p0, p1, p2, p3, t) {
@@ -159,7 +172,13 @@
       if (z.t === "jump") { const i = Math.round(z.f * N); for (let k = 0; k < 3; k++) jump[(i + k) % N] = 1; continue; }
       for (let i = Math.round(z.a * N); i < Math.round(z.b * N); i++) surf[i % N] = SURF[z.t];
     }
-    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw: def.w / 2, ...river(def, x, y, surf) };
+    const hw = def.w / 2;
+    // i soffioni: punto della pista più vicino, di quanto stanno di lato (o, in px) e dove sono
+    const vents = (def.vents || []).map((v) => {
+      const i = Math.round(v.f * N) % N, o = v.o * hw;
+      return { i, o, x: x[i] - ty[i] * o, y: y[i] + tx[i] * o };
+    });
+    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw, vents, ...river(def, x, y, surf) };
   }
 
   // Il fiume (def.river): bracci aperti che scorrono dal primo all'ultimo punto, larghi w. Dove
@@ -205,6 +224,19 @@
     return { river: { arms, w: def.river.w }, cx, cy, fords };
   }
 
+  // Soffioni (def.vents): bocche nel terreno su un lato della strada che a tempo sparano in alto un
+  // getto di vapore. f: punto del giro; o: di lato, in mezze larghezze (dalla parte della normale
+  // -ty, tx, la sinistra del verso di marcia in coordinate matematiche). Tutte ripetono lo stesso
+  // ciclo di VENT_CYCLE s, sfasate l'una dall'altra: quiete, poi ribollono per VENT_WARN s (l'avviso,
+  // si vede arrivare), poi soffiano per VENT_BLOW s. Chi ci passa sopra mentre soffiano vola in aria
+  // girando su sé stesso e perde metà della velocità; chi è già in aria (un salto) ci passa sopra.
+  const VENT_R = 11, VENT_CYCLE = 5, VENT_WARN = 1.2, VENT_BLOW = 1, VENT_LIFT = 150;
+  // stato di un soffione al tempo t: 0 quieto, 1 ribolle, 2 soffia; at, da quanti secondi
+  function ventState(k, n, t) {
+    const u = (t + k * VENT_CYCLE / n) % VENT_CYCLE, quiet = VENT_CYCLE - VENT_WARN - VENT_BLOW;
+    return u < quiet ? { state: 0, at: u } : u < quiet + VENT_WARN ? { state: 1, at: u - quiet } : { state: 2, at: u - quiet - VENT_WARN };
+  }
+
   // punto della linea centrale più vicino: cerca attorno all'indice di prima
   function locate(T, px, py, hint, wide) {
     let best = -1, bd = Infinity;
@@ -246,9 +278,10 @@
   //   nitro, land {x, y, v, s} (atterra da un salto: velocità verticale, superficie),
   //   enter {s, x, y, a, v} (entra su fango 1, acqua 2, dossi 3 o ghiaccio 4:
   //   superficie, posizione, direzione, velocità),
-  //   wall {x, y, v}, bump {j, v}, spin {x, y}, pick {x, y},
+  //   wall {x, y, v}, bump {j, v}, spin {x, y}, pick {x, y}, geyser {x, y} (lanciata in aria da un soffione),
   //   unstick {x, y} (dove era incastrata), lap {n, t}, finish,
-  //   record {t, path}: path è il giro del record, x, y, a in fila ogni PATH_DT
+  //   record {t, path}: path è il giro del record, x, y, a in fila ogni PATH_DT;
+  //   e senza i: blow {k, x, y} (il soffione k comincia a soffiare)
   // best è il record del giro da battere: lo battono solo i giri di chi guida davvero.
   // solo: il posto che corre da solo (prova a tempo): in pista c'è solo la sua auto, in
   // pole. grid: i posti nell'ordine di partenza, dalla pole in giù (di solito 0, 1, 2, 3).
@@ -259,6 +292,9 @@
     let time = 0, finishedAt = 0, over = false, pickupTimer = 2;
     let ev = [], drive = [], human = [];
     const pickups = [];
+    // i soffioni in gara: stato (vedi ventState), at e n, quanti getti ha già sparato
+    const vents = T.vents.map((v) => ({ ...v, state: 0, at: 0, n: 0 }));
+    const nearVent = (px, py, d) => vents.some((v) => Math.hypot(px - v.x, py - v.y) < d);
     const progress = (c) => c.lap * T.L + c.idx * T.step;
 
     const ids = solo !== null ? [solo] : grid ? [...grid] : Array.from({ length: CARS }, (_, i) => i);
@@ -276,6 +312,7 @@
         path: [],                                       // il giro in corso, per il fantasma
         rubber: 1, behind: 0,                           // rimonta: moltiplica l'accelerazione
         spin: 0, spinV: 0, ghost: 0, chkProg: 0, chkT: 0,
+        vent: [],                                       // per ogni soffione, l'ultimo getto che l'ha lanciata
         passT: new Float64Array(T.N).fill(NaN),         // quando è passata da ogni punto della pista: i distacchi
       };
     });
@@ -283,7 +320,13 @@
 
     function aiInput(c, dt) {
       const look = (c.idx + c.ai.look) % T.N;
-      const o = c.ai.off * T.hw;
+      let o = c.ai.off * T.hw;
+      // un soffione che ribolle o soffia poco più avanti (o sotto l'auto): si passa dall'altra parte.
+      // Un getto su quattro il computer non lo vede arrivare, a turno tra le auto
+      for (const [k, v] of vents.entries()) {
+        const ahead = (v.i - c.idx + T.N) % T.N, shot = v.state === 1 ? v.n + 1 : v.n;
+        if (v.state && (ahead < 40 || ahead > T.N - 4) && (shot + c.i + k) % 4 !== 3) o = -Math.sign(v.o) * T.hw * 0.55;
+      }
       const tx = T.x[look] - T.ty[look] * o, ty = T.y[look] + T.tx[look] * o;
       let da = Math.atan2(ty - c.y, tx - c.x) - c.a;
       da = Math.atan2(Math.sin(da), Math.cos(da));
@@ -477,7 +520,7 @@
       if (time - c.chkT < 4 || Math.hypot(c.vx, c.vy) > 25) return;
       const busy = (j) => cars.some((o) => o !== c && Math.hypot(o.x - T.x[j], o.y - T.y[j]) < 16);
       let j = c.idx;
-      for (let k = 0; k < 40 && j > 0 && (T.surf[j] || T.jump[j] || busy(j)); k++) j--;
+      for (let k = 0; k < 40 && j > 0 && (T.surf[j] || T.jump[j] || busy(j) || nearVent(T.x[j], T.y[j], VENT_R + P.r)); k++) j--;
       ev.push({ type: "unstick", i: c.i, x: c.x, y: c.y });
       Object.assign(c, { x: T.x[j], y: T.y[j], a: Math.atan2(T.ty[j], T.tx[j]), vx: 0, vy: 0, steer: 0, spin: 0, idx: j, ghost: 1.5 });
       c.prog = c.chkProg = progress(c); c.chkT = time; c.ai.stuck = c.ai.back = 0;
@@ -492,6 +535,7 @@
           const i = (R() * T.N) | 0;
           if (T.surf[i] || T.jump[i] || i < 10 || i > T.N - 10) continue;
           const o = (R() * 2 - 1) * T.hw * 0.6;
+          if (nearVent(T.x[i] - T.ty[i] * o, T.y[i] + T.tx[i] * o, VENT_R + 8)) continue;
           pickups.push({ x: T.x[i] - T.ty[i] * o, y: T.y[i] + T.tx[i] * o, t: 0 });
           break;
         }
@@ -506,6 +550,26 @@
       }
     }
 
+    // i soffioni: avanti col ciclo, e chi è a terra sopra una bocca che soffia vola via
+    function updateVents() {
+      vents.forEach((v, k) => {
+        const { state, at } = ventState(k, vents.length, time);
+        if (state === 2 && v.state !== 2) { v.n++; ev.push({ type: "blow", k, x: v.x, y: v.y }); }
+        v.state = state; v.at = at;
+        if (state !== 2) return;
+        for (const c of cars) {
+          const dx = c.x - v.x, dy = c.y - v.y, d = Math.hypot(dx, dy);
+          if (c.done || c.z > 2 || c.vent[k] === v.n || d >= VENT_R) continue;
+          c.vent[k] = v.n;
+          // metà della velocità se ne va nel getto, che spinge anche un po' via dalla bocca
+          c.vx = c.vx * 0.5 + (dx / (d || 1)) * 40; c.vy = c.vy * 0.5 + (dy / (d || 1)) * 40;
+          c.z = 1; c.vz = VENT_LIFT;
+          c.spin = 0.8; c.spinV = (R() < 0.5 ? -1 : 1) * (8 + R() * 4);
+          ev.push({ type: "geyser", i: c.i, x: c.x, y: c.y });
+        }
+      });
+    }
+
     function rank() {
       const order = [...cars].sort((a, b) => (a.done !== b.done ? (a.done ? -1 : 1) : a.done ? a.time - b.time : b.prog - a.prog));
       order.forEach((c, k) => (c.place = k + 1));
@@ -518,6 +582,7 @@
       for (const c of cars) updateCar(c, inputs[c.i] || aiInput(c, dt), dt);
       collide();
       for (const c of cars) unstick(c);
+      updateVents();
       updatePickups(dt);
       rank();
       // finita: tutti arrivati, o i giocatori arrivati da 3 s, o 15 s dopo il primo
@@ -528,7 +593,7 @@
     }
 
     return {
-      T, track, rev, seed, solo, cars, pickups, step,
+      T, track, rev, seed, solo, cars, pickups, vents, step,
       ai: (i, dt = DT) => aiInput(cars.find((c) => c.i === i), dt),   // i comandi che darebbe il computer: per i test
       get time() { return time; },
       get over() { return over; },
@@ -536,5 +601,5 @@
     };
   }
 
-  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, TRACKS, trackDef, buildTrack, radius, locate, rng, race };
+  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, VENT_R, VENT_CYCLE, VENT_WARN, VENT_BLOW, TRACKS, trackDef, buildTrack, radius, locate, rng, race };
 });

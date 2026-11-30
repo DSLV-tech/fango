@@ -29,18 +29,20 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Ostacoli che cambiano a ogni giro** (rimasto dalla lista precedente): pozze che si allargano,
   un tronco che cade nella palude, una duna che si sposta. *Alto · M*
 - **Più piste.** Il formato `TRACKS` rende facile aggiungerne: servono i punti della linea centrale,
-  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con sei piste la coppa dura di
+  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con sette piste la coppa dura di
   più: forse una scelta di 3 piste a coppa. *Alto · M per pista*
   Da costruire:
-  - **Valle dei Soffioni** (getti di vapore a tempo), **Cantiere** (asfalto veloce e chiazze
-    d'olio) e **Miniera Buia** (una galleria dove si vedono solo i fari): la grafica è ancora
-    da chiedere a Gemini, quattro fogli per pista (bozzetto, texture, oggetti, il foglio della
-    meccanica).
+  - **Cantiere** (asfalto veloce e chiazze d'olio) e **Miniera Buia** (una galleria dove si vedono
+    solo i fari): la grafica è ancora da chiedere a Gemini, quattro fogli per pista (bozzetto,
+    texture, oggetti, il foglio della meccanica).
   Da rifinire:
   - A Fiume Torto il fiume è disegnato in codice, coi colori del bozzetto: una texture d'acqua di
     Gemini lo renderebbe più fedele. I guadi usano 2 delle 3 celle di `guadi.webp` (nella prima la
     corrente si vede poco), schiacciate di circa una volta e mezza: un foglio coi guadi già nelle
     proporzioni giuste, più largo che lungo, starebbe meglio.
+  - Nella Valle dei Soffioni la texture del terreno è quasi tutta grigia (nel bozzetto è più ocra,
+    con più zolfo) e nella strada ho attenuato le strisce dei solchi, che specchiate diventavano
+    bande regolari: una texture di strada senza solchi starebbe meglio.
 - **Anteprima della pista nella sala d'attesa**, con l'indicazione del verso (dritto / al contrario).
   *Medio · S*
 

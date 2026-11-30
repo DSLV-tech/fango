@@ -6,8 +6,9 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
 
 - 4 piloti, ognuno con la sua auto: Rocco (rossa), Nina (blu), Bruno (gialla), Tina (verde);
   chi entra dal telefono guida l'auto del posto che gli tocca, col proprio nome
-- 6 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia, Fiume Torto), 3 giri ciascuna
-- coppa sulle 6 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
+- 7 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia, Fiume Torto, Valle dei
+  Soffioni), 3 giri ciascuna
+- coppa sulle 7 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
   conta l'ultima gara; tornando alla sala d'attesa la coppa ricomincia. Dalla seconda
   gara si parte al contrario della classifica: l'ultimo in pole, il primo in fondo
 - salti, fango, acqua e dossi che cambiano aderenza e velocità; sulle lastre di ghiaccio del
@@ -17,10 +18,13 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   così ci si incontra con chi è poco più avanti o poco più indietro, non solo coi doppiati
 - Fiume Torto gira attorno a due torrenti che si uniscono e li guada tre volte: nei guadi la
   corrente spinge le auto di lato, verso valle, e chi non corregge finisce contro il bordo di sassi
+- nella Valle dei Soffioni quattro bocche su un lato della strada ribollono e poi sparano un getto
+  di vapore, a turno: chi ci passa sopra vola in aria girando e perde metà della velocità. Si passa
+  dall'altra parte, o sopra in volo: il secondo soffione viene subito dopo un salto
 - le auto si sporcano passando nel fango e l'acqua ne lava via una parte: si vede
   chi ha preso la strada peggiore; entrando in una pozza l'acqua schizza ai lati
 - suoni delle superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi, cric e fruscio sul ghiaccio,
-  sgommata nel testacoda
+  sgommata nel testacoda, il soffio dei soffioni
 - nitro: 3 a testa, altre bombolette compaiono sulla pista
 - urti tra auto, vibrazione sul telefono a urti, atterraggi e traguardo; chi viene
   colpito forte di fianco fa un breve testacoda
@@ -95,6 +99,7 @@ auto ricollegandosi; nel frattempo la guida il computer.
   `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp`,
   `pozzanghere.webp` e `ghiaccio.webp` (6 celle da 200 px, nei tratti di fango, d'acqua e di
   ghiaccio), `guadi.webp` (3 celle da 200 px, i guadi di Fiume Torto; l'acqua scorre verso destra),
+  `soffione.webp` (8 celle da 200 px: la bocca spenta e che ribolle, il getto, le nuvolette di vapore),
   `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
   l'acqua che schizza entrando nelle pozze), `semaforo.webp` (6 stati del conto alla rovescia), `testacoda.webp`

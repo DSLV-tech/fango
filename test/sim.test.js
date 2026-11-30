@@ -320,6 +320,12 @@ for (const [no, def] of TRACKS.entries()) {
       const s = F.surf[i];
       if ([-2, -1, 1, 2].every((d) => F.surf[(i + d + F.N) % F.N] === s)) assert.equal(R.surf[near(i).i], s, `superficie al punto ${i}`);
     }
+    // i soffioni: stessi punti dello schermo, al più un passo più in là
+    assert.equal(R.vents.length, F.vents.length);
+    for (const v of F.vents) {
+      const d = Math.min(...R.vents.map((w) => Math.hypot(w.x - v.x, w.y - v.y)));
+      assert.ok(d <= Sim.STEP + 0.5, `soffione al punto ${v.i}: ${d.toFixed(1)} px dal soffione dritto`);
+    }
     // le rampe dei salti: stesse, al più un paio di punti più in là
     const ramps = (T) => [...T.jump.keys()].filter((i) => T.jump[i]);
     assert.equal(ramps(R).length, ramps(F).length);
@@ -381,4 +387,55 @@ test("Fiume Torto: tre guadi di traverso alla corrente, che porta l'auto a valle
     const g = fords(true).find((g) => Math.hypot(R.x[g.i] - F.x[f.i], R.y[g.i] - F.y[f.i]) < 8);
     assert.ok(g && g.fx * f.fx + g.fy * f.fy > 0.95, "stesso guado, stessa corrente");
   }
+});
+
+test("Valle dei Soffioni: i soffioni ribollono, poi soffiano e lanciano in aria chi ci passa sopra", () => {
+  const no = TRACKS.findIndex((t) => t.vents);
+  assert.ok(no >= 0, "nessuna pista coi soffioni");
+  // il ciclo: ogni getto arriva dopo VENT_WARN s di avviso e dura VENT_BLOW s
+  {
+    const r = Sim.race({ track: no, seed: 1 });
+    for (const o of r.cars) Object.assign(o, { x: -500, y: -500, done: true });
+    const seen = r.vents.map(() => []);
+    while (r.time < 12) { r.step(); r.vents.forEach((v, k) => { if (seen[k].at(-1)?.s !== v.state) seen[k].push({ s: v.state, t: r.time }); }); }
+    // il primo tratto di ogni soffione può essere cominciato prima del via: si guarda dal secondo
+    for (const runs of seen) for (let j = 2; j + 1 < runs.length; j++) {
+      const len = runs[j + 1].t - runs[j].t;
+      if (runs[j].s === 2) {
+        assert.equal(runs[j - 1].s, 1, "prima del getto ribolle");
+        assert.ok(Math.abs(runs[j].t - runs[j - 1].t - Sim.VENT_WARN) < 0.02, "avviso lungo VENT_WARN");
+        assert.ok(Math.abs(len - Sim.VENT_BLOW) < 0.02, "getto lungo VENT_BLOW");
+      }
+    }
+  }
+  // un'auto ferma sopra la bocca: quieta, niente; mentre soffia, in aria a girare e più lenta;
+  // già in aria (un salto), ci passa sopra
+  const onVent = (state, z) => {
+    const r = Sim.race({ track: no, seed: 1 }), c = r.cars[0];
+    for (const o of r.cars.slice(1)) Object.assign(o, { x: -500, y: -500, done: true });
+    while (r.vents[0].state !== state) r.step([IDLE]);
+    const v = r.vents[0];
+    Object.assign(c, { x: v.x, y: v.y, vx: 120, vy: 0, z, vz: z ? 50 : 0, idx: v.i });
+    const events = r.step([IDLE]);
+    return { c, geyser: ofType(events, "geyser", c.i).length };
+  };
+  const quiet = onVent(0, 0), blow = onVent(2, 0), air = onVent(2, 10);
+  assert.equal(quiet.geyser, 0); assert.ok(quiet.c.z <= 0.5);
+  assert.equal(blow.geyser, 1); assert.ok(blow.c.vz > 100 && blow.c.spin > 0, "in aria, girando");
+  // metà della velocità se ne va, più la spinta di 40 px/s via dalla bocca
+  assert.ok(Math.hypot(blow.c.vx, blow.c.vy) < 105, "più lenta");
+  assert.equal(air.geyser, 0, "in volo ci passa sopra");
+});
+
+test("il computer di solito passa dall'altra parte dei soffioni, ma non sempre", () => {
+  const no = TRACKS.findIndex((t) => t.vents);
+  let launched = 0, passes = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    const r = Sim.race({ track: no, seed });
+    launched += ofType(run(r), "geyser").length;
+    passes += r.vents.length * LAPS * r.cars.length;
+  }
+  // senza scansarli, uno su cinque dei passaggi cade durante un getto
+  assert.ok(launched > 0, "mai lanciato: il computer non sbaglia mai");
+  assert.ok(launched < passes * 0.12, `${launched} lanci su ${passes} passaggi`);
 });
