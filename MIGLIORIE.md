@@ -29,11 +29,9 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 - **Ostacoli che cambiano a ogni giro** (rimasto dalla lista precedente): pozze che si allargano,
   un tronco che cade nella palude, una duna che si sposta. *Alto · M*
 - **Più piste.** Il formato `TRACKS` rende facile aggiungerne: servono i punti della linea centrale,
-  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con otto piste la coppa dura di
-  più: forse una scelta di 3 piste a coppa. *Alto · M per pista*
-  Da costruire:
-  - **Miniera Buia** (una galleria dove si vedono solo i fari): la grafica è ancora da chiedere a
-    Gemini, quattro fogli (bozzetto, texture, oggetti, il foglio della meccanica).
+  le zone e i tre fogli di Gemini (terreno, strada, oggetti). Con nove piste la coppa intera è
+  lunga (circa 7 minuti): il menu oggi offre la coppa intera o una pista sola, una coppa corta da 3
+  piste starebbe in mezzo. *Alto · M per pista*
   Da rifinire:
   - A Fiume Torto il fiume è disegnato in codice, coi colori del bozzetto: una texture d'acqua di
     Gemini lo renderebbe più fedele. I guadi usano 2 delle 3 celle di `guadi.webp` (nella prima la
@@ -45,8 +43,9 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   - Al Cantiere l'asfalto finisce con un taglio dritto di traverso; nel bozzetto sfuma nella terra
     con un bordo frastagliato, che si potrebbe chiedere a Gemini come foglio a parte. Il foglio delle
     texture era venuto con le scritte in inglese sopra i riquadri: ho ritagliato sotto.
-- **Anteprima della pista nella sala d'attesa**, con l'indicazione del verso (dritto / al contrario).
-  *Medio · S*
+  - La galleria della Miniera Buia: le lanterne di `galleria.webp` hanno il vetro rosato (il magenta
+    dietro il vetro), che a 9 px non si nota. L'immagine `assets/readme/piste.webp` del README mostra
+    ancora le otto piste di prima: va rifatta dai sorgenti in `assets/readme/source/`.
 
 ---
 

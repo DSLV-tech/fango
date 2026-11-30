@@ -27,32 +27,66 @@
     .face { display: block; aspect-ratio: 1; background: url(img/piloti.webp) calc(var(--p) * 100% / 3) 0 / 400% 100% no-repeat; }
     em, i, u { font-style: inherit; text-decoration: none; }
 
-    /* sala d'attesa */
-    #lobby { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 30cqw; gap: 4cqw; align-items: center; padding: 3cqw 5cqw;
-      background: radial-gradient(ellipse at 30% 40%, rgba(26,16,9,.86), rgba(14,8,4,.96)); font-style: italic; }
-    #lobby h1 { margin: 0 0 0 -1cqw; line-height: 0; }
-    #lobby h1 img { width: 38cqw; filter: drop-shadow(.3cqw .4cqw 0 rgba(0,0,0,.5)); }
-    #lobby .sub { margin: .6cqw 0 0; font-size: 3cqw; font-weight: 900; line-height: 1; }
-    #lobby .track { margin: .3cqw 0 2cqw 2cqw; font-size: 1.7cqw; color: var(--dim); }
-    #lobby .track b { color: var(--warm); }
-    #slots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw 1.6cqw; }
-    .slot { border: .3cqw solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 1cqw; padding: .7cqw 1.1cqw; background: rgba(0,0,0,.35);
-      display: grid; grid-template-columns: 5cqw 1fr; column-gap: 1.1cqw; align-items: center; }
+    /* schermata iniziale, come design/tv-intro.webp: logo, «come si gioca» in tre riquadri con le
+       icone di Gemini (img/come.webp, 3 celle) e PREMI START; dietro corre una gara del computer */
+    #intro { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 2cqw;
+      background: radial-gradient(ellipse at 50% 45%, rgba(26,16,9,.55), rgba(10,6,3,.9)); font-style: italic; }
+    #intro h1 { margin: 0; line-height: 0; }
+    #intro h1 img { width: 34cqw; filter: drop-shadow(.3cqw .4cqw 0 rgba(0,0,0,.6)); }
+    #intro .sub { margin: .4cqw 0 0; font-size: 2.8cqw; font-weight: 900; color: var(--warm); -webkit-text-stroke: .12cqw #3a1606; paint-order: stroke fill; }
+    #intro h2 { margin: 1.8cqw 0 .8cqw; font-size: 2.4cqw; font-weight: 800; color: var(--warm); }
+    #intro ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 17cqw); gap: 1.6cqw; }
+    #intro li { position: relative; padding: 1cqw 1cqw 1.1cqw; border: .3cqw solid var(--warm); border-radius: 1cqw; background: rgba(20,12,6,.82);
+      box-shadow: 0 0 1.2cqw rgba(255,176,58,.35), inset 0 0 1cqw rgba(255,176,58,.12); }
+    #intro li i { display: block; height: 9cqw; margin: 0 auto .6cqw; background: url(img/come.webp) calc(var(--k) * 50%) 50% / 300% auto no-repeat; }
+    #intro li b { position: absolute; left: .8cqw; top: .4cqw; font-size: 2.4cqw; font-weight: 900; color: var(--warm); }
+    #intro li span { display: block; font-size: 1.6cqw; font-weight: 800; line-height: 1.1; color: var(--ink); font-style: normal; }
+    #intro .press { margin: 2cqw 0 0; }
+    #intro .press b { display: inline-block; padding: .4cqw 3cqw; border-radius: 3cqw; background: linear-gradient(#ffc45a, #f0901e); color: #3a1a02;
+      font-size: 3.6cqw; font-weight: 900; box-shadow: 0 .35cqw 0 #8a4a10, 0 0 2cqw rgba(255,176,58,.55); animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { transform: scale(1.05); box-shadow: 0 .35cqw 0 #8a4a10, 0 0 3cqw rgba(255,176,58,.8); } }
+    @media (prefers-reduced-motion: reduce) { #intro .press b { animation: none; } }
+    #intro .keys { margin: .8cqw 0 0; font-size: 1.3cqw; color: var(--dim); font-style: normal; }
+
+    /* sala d'attesa con la scelta della pista, come design/tv-menu.webp: a sinistra il logo, le 10
+       schede (la coppa e le nove piste, le miniature in img/piste.webp), la pista scelta e i posti;
+       a destra il QR. La scheda scelta ha il bordo arancione */
+    #lobby { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 26cqw; gap: 3cqw; align-items: center; padding: 2cqw 3.5cqw;
+      background: radial-gradient(ellipse at 30% 40%, rgba(26,16,9,.82), rgba(14,8,4,.95)); font-style: italic; }
+    #lobby header { display: flex; align-items: flex-end; gap: 1.6cqw; }
+    #lobby header img { width: 17cqw; margin-left: -.6cqw; filter: drop-shadow(.3cqw .4cqw 0 rgba(0,0,0,.5)); }
+    #lobby .sub { margin: 0 0 .6cqw; font-size: 2cqw; font-weight: 900; line-height: 1; }
+    #lobby h2 { margin: 1cqw 0 .6cqw; font-size: 1.9cqw; font-weight: 900; color: var(--warm); text-transform: uppercase; }
+    #menu { display: grid; grid-template-columns: repeat(5, 1fr); gap: .9cqw; }
+    .card { position: relative; border: .25cqw solid rgba(255,176,58,.35); border-radius: .7cqw; padding: .35cqw; background: rgba(0,0,0,.45); text-align: center;
+      transition: transform .12s ease-out, border-color .12s; }
+    .card i { display: block; aspect-ratio: 16 / 9; border-radius: .4cqw; background: url(img/piste.webp) calc(var(--x) * 50%) calc(var(--y) * 50%) / 300% 300% no-repeat; }
+    .card.cup i { display: grid; place-items: center; background: radial-gradient(circle, rgba(255,200,90,.35), rgba(0,0,0,0) 70%); }
+    .card.cup u { display: block; height: 100%; aspect-ratio: 365 / 369; background: url(img/podio.webp) 100% 0 / 400% 100% no-repeat; }
+    .card span { display: block; margin-top: .3cqw; font-size: 1.25cqw; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); font-style: normal; }
+    .card.on { border-color: var(--warm); transform: scale(1.08); z-index: 1; background: rgba(60,32,10,.85); box-shadow: 0 0 1.4cqw rgba(255,176,58,.55); }
+    .card.on span { color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+    #pick { display: flex; justify-content: space-between; gap: 1.5cqw; margin: 1cqw 0 1cqw; font-size: 1.9cqw; font-weight: 900; color: var(--ink); }
+    #pick em { color: var(--dim); font-weight: 800; }
+    #pick u { color: var(--warm); }
+    #slots { display: grid; grid-template-columns: 1fr 1fr; gap: .8cqw 1.4cqw; }
+    .slot { border: .3cqw solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 1cqw; padding: .45cqw 1cqw; background: rgba(0,0,0,.35);
+      display: grid; grid-template-columns: 3.6cqw 1fr; column-gap: 1cqw; align-items: center; }
     .slot.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, rgba(0,0,0,.45)); }
-    .slot .face { grid-row: span 2; width: 5cqw; border-radius: .6cqw; background-color: rgba(255,255,255,.06); }
+    .slot .face { grid-row: span 2; width: 3.6cqw; border-radius: .5cqw; background-color: rgba(255,255,255,.06); }
     .slot:not(.on) .face { filter: grayscale(.85) brightness(.75); }
-    .slot b { font-size: 2.6cqw; font-weight: 900; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot b { font-size: 2.1cqw; font-weight: 900; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .slot:not(.on) b { color: var(--dim); }
-    .slot small { font-size: 1.5cqw; line-height: 1.1; }
-    #lobby .go { margin: 2.2cqw 0 0; font-size: 3.4cqw; font-weight: 900; }
-    #lobby .solo { margin: .8cqw 0 0; font-size: 1.8cqw; font-weight: 700; color: var(--dim); }
-    #lobby .solo b { color: var(--ink); }
-    #lobby .go b { display: inline-block; background: var(--warm); color: #2a1600; padding: 0 1cqw; border-radius: .7cqw; box-shadow: 0 .3cqw 0 #8a4a10; }
-    #lobby .keys { margin: 1cqw 0 0; font-size: 1.15cqw; color: var(--dim); font-style: normal; }
-    .join { text-align: center; }
+    .slot small { font-size: 1.3cqw; line-height: 1.1; }
+    #lobby .bar { margin: 1.3cqw 0 0; font-size: 1.9cqw; font-weight: 900; }
+    #lobby .bar b { display: inline-block; background: var(--warm); color: #2a1600; padding: 0 .8cqw; border-radius: .6cqw; box-shadow: 0 .25cqw 0 #8a4a10; }
+    #lobby .keys { margin: .7cqw 0 0; font-size: 1.1cqw; color: var(--dim); font-style: normal; }
+    .join { text-align: center; padding: 1.6cqw; border: .3cqw solid var(--warm); border-radius: 1.4cqw; background: rgba(20,12,6,.7);
+      box-shadow: 0 0 1.4cqw rgba(255,176,58,.3); }
     #qr { background: #fff; padding: 1.6cqw; border-radius: 1.6cqw; width: 100%; aspect-ratio: 1; margin: 0 auto 1.4cqw; }
     #qr svg { width: 100%; height: 100%; display: block; }
-    #code { font-size: 7cqw; font-weight: 900; font-style: normal; line-height: 1; letter-spacing: .08em; color: var(--warm); }
+    #code { font-size: 6cqw; font-weight: 900; font-style: normal; line-height: 1; letter-spacing: .08em; color: var(--warm); }
     .join .how { margin: .8cqw 0 0; font-size: 2.2cqw; font-weight: 900; line-height: 1.05; }
     .join p { margin: .6cqw 0 0; font-size: 1.15cqw; color: var(--dim); overflow-wrap: anywhere; font-style: normal; }
     #localwarn { color: #ff9a7a !important; }
@@ -91,8 +125,6 @@
       animation: lastlap 1.6s ease-out both; }
     @keyframes lastlap { 0% { transform: scale(1.6); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { #lastlap { animation: none; } }
-    #lobby .recs { margin: 1.6cqw 0 0; font-size: 1.5cqw; color: var(--dim); font-style: normal; }
-    #lobby .recs b { color: var(--ink); }
     #rec { position: absolute; left: 2cqw; bottom: 1.4cqw; padding: .4cqw 1.1cqw; border-radius: .4cqw; background: var(--panel); pointer-events: none;
       font-size: 1.4cqw; font-style: italic; text-transform: uppercase; color: var(--dim); box-shadow: 0 .3cqw .8cqw rgba(0,0,0,.4); }
     #rec b { color: var(--ink); font-size: 1.7cqw; }
@@ -142,16 +174,28 @@
   <div id="stage"><div id="box">
     <canvas id="game"></canvas>
 
-    <section id="lobby">
+    <section id="intro" hidden>
+      <h1><img src="img/logo.webp" alt="FANGO"></h1>
+      <p class="sub">Corse fuoristrada per 4 sul divano</p>
+      <h2>come si gioca</h2>
+      <ol>
+        <li><i style="--k:0"></i><b>1</b><span>Inquadra il QR col telefono</span></li>
+        <li><i style="--k:1"></i><b>2</b><span>Il telefono è il volante</span></li>
+        <li><i style="--k:2"></i><b>3</b><span>Fino a 4 giocatori, gli altri li guida il computer</span></li>
+      </ol>
+      <p class="press"><b>PREMI START</b></p>
+      <p class="keys">o Invio sulla TV, Start sul gamepad, un tocco sullo schermo</p>
+    </section>
+
+    <section id="lobby" hidden>
       <div>
-        <h1><img src="img/logo.webp" alt="FANGO"></h1>
-        <p class="sub">Corse fuoristrada per 4 sul divano</p>
-        <p class="track">Coppa su <span id="tnum"></span> piste, 3 giri l'una · si parte da <b id="tname"></b></p>
+        <header><img src="img/logo.webp" alt="FANGO"><p class="sub">Corse fuoristrada per 4 sul divano</p></header>
+        <h2>Scegli la pista</h2>
+        <div id="menu"></div>
+        <p id="pick"></p>
         <div id="slots"></div>
-        <p class="recs" id="recs"></p>
-        <p class="go">Premi <b>START</b> sul telefono</p>
-        <p class="solo">o <b>NITRO</b> per una prova a tempo da solo, contro il fantasma del record</p>
-        <p class="keys">O Invio sulla TV. I posti vuoti li guida il computer · Tastiera: frecce (↑ avanti, ↓ retro, Shift destro nitro) o W A S D (Q nitro) · Gamepad: A avanti, B retro, X nitro · In gara START o Esc mettono in pausa</p>
+        <p class="bar">◀ ▶ scegli · <b>START</b> corri · NITRO prova a tempo · RETRO al contrario</p>
+        <p class="keys">Sulla TV: Invio per partire. I posti vuoti li guida il computer · Tastiera: frecce (↑ avanti, ↓ retro, Shift destro nitro) o W A S D (Q nitro) · Gamepad: A avanti, B retro, X nitro · In gara START o Esc mettono in pausa</p>
       </div>
       <div class="join">
         <div id="qr"></div>
@@ -186,7 +230,7 @@
   <script src="vendor/qrcode.js"></script>
   <script src="vendor/peerjs.min.js"></script>
   <script src="net.js?v=9"></script>
-  <script src="sim.js?v=16"></script>
-  <script src="game.js?v=45"></script>
+  <script src="sim.js?v=17"></script>
+  <script src="game.js?v=46"></script>
 </body>
 </html>

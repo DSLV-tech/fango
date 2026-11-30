@@ -319,6 +319,8 @@ for (const [no, def] of TRACKS.entries()) {
       // dentro a una zona (lontano dai suoi bordi) la superficie è la stessa nei due versi
       const s = F.surf[i];
       if ([-2, -1, 1, 2].every((d) => F.surf[(i + d + F.N) % F.N] === s)) assert.equal(R.surf[near(i).i], s, `superficie al punto ${i}`);
+      const dk = F.dark[i];
+      if ([-2, -1, 1, 2].every((d) => F.dark[(i + d + F.N) % F.N] === dk)) assert.equal(R.dark[near(i).i], dk, `galleria al punto ${i}`);
     }
     // soffioni e chiazze d'olio: stessi punti dello schermo, al più un passo più in là
     for (const kind of ["vents", "oil"]) {
@@ -480,4 +482,20 @@ test("Cantiere: sull'olio chi sterza fa mezzo testacoda; chi va dritto o la pren
   assert.equal(turning.oil, 1); assert.equal(turning.spin, 1, "sterzando in pieno: testacoda");
   assert.equal(straight.oil, 1); assert.equal(straight.spin, 0, "dritti: niente testacoda");
   assert.equal(graze.oil, 1); assert.equal(graze.spin, 0, "di striscio: niente testacoda");
+});
+
+test("Miniera Buia: due gallerie, buie solo per chi guarda; la gara non cambia", () => {
+  const no = TRACKS.findIndex((t) => t.zones.some((z) => z.t === "tunnel"));
+  assert.ok(no >= 0, "nessuna pista con le gallerie");
+  const T = Sim.buildTrack(TRACKS[no]);
+  const starts = [...T.dark.keys()].filter((i) => T.dark[i] && !T.dark[(i - 1 + T.N) % T.N]);
+  assert.equal(starts.length, 2, "due gallerie");
+  // stessa gara con e senza le gallerie: il buio lo disegna la TV, la guida è la stessa
+  const finish = (dark) => {
+    const r = Sim.race({ track: no, seed: 9 });
+    if (!dark) r.T.dark.fill(0);
+    run(r);
+    return r.cars.map((c) => c.time);
+  };
+  assert.deepEqual(finish(true), finish(false));
 });

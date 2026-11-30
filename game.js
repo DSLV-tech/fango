@@ -37,7 +37,7 @@
     }, 200);
   });
 
-  // una coppa sì e una no le piste si corrono al contrario (vedi newCup)
+  // il verso delle piste: lo sceglie RETRO nella sala d'attesa, e vale per la coppa o la gara scelta
   let rev = false;
   const trackTitle = (no) => TRACKS[no].name + (rev ? " al contrario" : "");
 
@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "soffioni-terreno", "soffioni-strada", "soffioni-oggetti", "soffione", "cantiere-terreno", "cantiere-strada", "cantiere-asfalto", "cantiere-oggetti", "olio", "miniera-terreno", "miniera-strada", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "soffioni-terreno", "soffioni-strada", "soffioni-oggetti", "soffione", "cantiere-terreno", "cantiere-strada", "cantiere-asfalto", "cantiere-oggetti", "olio", "miniera-terreno", "miniera-strada", "miniera-oggetti", "galleria", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -90,6 +90,8 @@
     const across = (i, f) => { const o = T.hw * f; return [T.x[i] - T.ty[i] * o, T.y[i] + T.tx[i] * o]; };
     const line = (f) => { g.beginPath(); for (let i = 0; i <= T.N; i++) g.lineTo(...across(i % T.N, f)); };
     g.lineJoin = "round"; g.lineCap = "round";
+    // dove la strada passa in galleria il terreno attorno è la montagna, più scura
+    if (T.dark) for (const run of tunnelRuns(T)) { g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = def.w + 70; g.lineCap = "butt"; g.stroke(run.path); g.lineCap = "round"; }
     path(); g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = def.w + 18; g.stroke();      // ombra del terrapieno
     const [edgeDark, edgeLight] = def.edge || ["#3b2618", "#8a6440"];
     path(); g.strokeStyle = edgeDark; g.lineWidth = def.w + 10; g.stroke();
@@ -388,14 +390,110 @@
     ctx.globalAlpha = 1;
   }
 
+  // ------------------------------------------------------------ gallerie
+  // Nelle gallerie (T.dark, le zone tunnel di sim.js) è buio pesto, come nel bozzetto della Miniera
+  // Buia: un velo quasi nero sopra la strada e le pareti, bucato dai fari di ogni auto, dalle
+  // lanterne sulle pareti e dalle bombolette; sopra, solo dentro le gallerie, la luce gialla. Velo e
+  // luce si disegnano su fogli a metà risoluzione e poi ingranditi: costa poco e i bordi vengono
+  // morbidi. galleria.webp di Gemini, celle da 200 px: 0 e 1 gli ingressi, 2 e 3 le lanterne.
+  const BEAM = 80, BEAM_W = 0.42, VEIL = "rgba(4,3,6,.96)", WARM = "255,214,130", LAMP = "255,186,90";
+  // i tratti di pista in galleria: primo punto, quanti punti, e la linea che li segue
+  function tunnelRuns(T) {
+    const runs = [];
+    for (let a = 0; a < T.N; a++) {
+      if (!T.dark[a] || T.dark[(a - 1 + T.N) % T.N]) continue;
+      let n = 0; while (n < T.N && T.dark[(a + n) % T.N]) n++;
+      const path = new Path2D();
+      for (let j = 0; j <= n; j++) { const i = (a + j) % T.N; path.lineTo(T.x[i], T.y[i]); }
+      runs.push({ a, n, path });
+    }
+    return runs;
+  }
+  let dark = null;
+  function makeDark(T) {
+    dark = null;
+    const runs = tunnelRuns(T);
+    if (!runs.length) return;
+    const k = 0.5, sheet = () => { const c = document.createElement("canvas"); c.width = W * k; c.height = H * k; return c; };
+    const veil = sheet(), g = veil.getContext("2d");
+    g.scale(k, k); g.lineCap = "butt"; g.lineJoin = "round"; g.strokeStyle = VEIL; g.lineWidth = T.def.w + 34;
+    const lamps = [], portals = [];
+    for (const { a, n, path } of runs) {
+      g.stroke(path);
+      // lanterne sulle pareti, una ogni 60 px, alternate da una parte e dall'altra
+      for (let j = 8, side = 1; j < n - 4; j += 15, side = -side) {
+        const i = (a + j) % T.N, o = side * (T.hw + 8);
+        lamps.push({ x: T.x[i] - T.ty[i] * o, y: T.y[i] + T.tx[i] * o, cell: 2 + (lamps.length % 2) });
+      }
+      // gli ingressi ai due capi, con l'apertura verso fuori
+      portals.push({ i: a, out: -1, cell: 0 }, { i: (a + n - 1) % T.N, out: 1, cell: 1 });
+    }
+    dark = { veil, layer: sheet(), glow: sheet(), k, lamps, portals };
+  }
+  // un fascio a ventaglio davanti al muso, o una macchia tonda, sfumati verso il bordo
+  function beam(g, x, y, a, rgb, al) {
+    const gr = g.createRadialGradient(x, y, 2, x, y, BEAM);
+    gr.addColorStop(0, `rgba(${rgb},${al})`); gr.addColorStop(0.55, `rgba(${rgb},${al * 0.75})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.arc(x, y, BEAM, a - BEAM_W, a + BEAM_W); g.closePath(); g.fill();
+  }
+  function spot(g, x, y, r, rgb, al) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rgb},${al})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  function drawDark() {
+    if (!dark) return;
+    const { veil, layer, glow, k, lamps, portals } = dark, lg = layer.getContext("2d"), gg = glow.getContext("2d");
+    lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = "copy"; lg.drawImage(veil, 0, 0);
+    lg.setTransform(k, 0, 0, k, 0, 0); lg.globalCompositeOperation = "destination-out";
+    gg.setTransform(1, 0, 0, 1, 0, 0); gg.globalCompositeOperation = "source-over"; gg.clearRect(0, 0, glow.width, glow.height); gg.setTransform(k, 0, 0, k, 0, 0);
+    for (const c of cars) {
+      const { x, y, a } = pose(c), nx = x + Math.cos(a) * 8, ny = y + Math.sin(a) * 8;
+      beam(lg, nx, ny, a, "0,0,0", 1);
+      beam(gg, nx, ny, a, WARM, 0.45);
+      spot(lg, x, y, 14, "0,0,0", 0.8);            // l'auto stessa si intravede
+    }
+    for (const l of lamps) { spot(lg, l.x, l.y, 24, "0,0,0", 0.85); spot(gg, l.x, l.y, 20, LAMP, 0.5); }
+    for (const p of race.pickups) spot(lg, p.x, p.y, 10, "0,0,0", 0.85);
+    // la luce gialla resta dentro le gallerie
+    gg.setTransform(1, 0, 0, 1, 0, 0); gg.globalCompositeOperation = "destination-in"; gg.drawImage(veil, 0, 0);
+    ctx.drawImage(layer, 0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glow, 0, 0, W, H);
+    // in galleria si vedono anche i fanalini rossi dietro
+    for (const c of cars) {
+      if (!T.dark[c.idx]) continue;
+      const { x, y, a } = pose(c), bx = x - Math.cos(a) * 9, by = y - Math.sin(a) * 9;
+      for (const side of [-1, 1]) spot(ctx, bx - Math.sin(a) * 3.5 * side, by + Math.cos(a) * 3.5 * side, 3, "255,40,30", 0.9);
+    }
+    ctx.restore();
+    if (!ART.galleria) return;
+    for (const l of lamps) cellAt(ART.galleria, l.cell, l.x, l.y, 9, 0);
+    // l'ingresso: rocce e travi attorno a un'apertura trasparente (lì si vede il buio), con l'apertura
+    // verso fuori e la trave un po' dentro la galleria
+    for (const p of portals) {
+      const ang = Math.atan2(T.ty[p.i], T.tx[p.i]) + (p.out > 0 ? Math.PI : 0), size = T.def.w + 36, inside = size * 0.15;
+      cellAt(ART.galleria, p.cell, T.x[p.i] + Math.cos(ang) * inside, T.y[p.i] + Math.sin(ang) * inside, size, ang + Math.PI / 2);
+    }
+  }
+  // una cella da 200 px di un foglio 3×2, grande size e girata di rot
+  function cellAt(img, k, x, y, size, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.drawImage(img, (k % 3) * 200, ((k / 3) | 0) * 200, 200, 200, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
   // ------------------------------------------------------------ gara
   let race = null, T = null, cars = [], bg = null, skid = null, skidG = null;
   let parts = [], trackNo = 0;
-  // coppa: le 3 piste in fila, punti per piazzamento sommati per posto (auto)
+  // la scelta nella sala d'attesa: sel 0 è la coppa su tutte le piste, sel k la pista k - 1 da sola.
+  // cup sono le piste da correre in fila, round quella in corso (trackNo = cup[round]); punti per
+  // piazzamento sommati per posto (auto)
   const POINTS = [10, 6, 3, 1];
+  let sel = 0, cup = [0], round = 0;
   let cupPts = [0, 0, 0, 0], cupGain = [0, 0, 0, 0];
-  const lastRound = () => trackNo === TRACKS.length - 1;
-  let phase = "lobby", clock = 0, countdown = 0, resultsTimer = 0;
+  const lastRound = () => round === cup.length - 1;
+  const cupEnd = () => lastRound() && cup.length > 1;       // l'ultima gara di una coppa vera
+  let phase = "intro", clock = 0, countdown = 0, resultsTimer = 0;
 
   // record del giro per pista e verso, salvati sulla TV. Chi può batterlo lo decide
   // sim.js (solo chi guida davvero); qui si tiene l'archivio col nome, l'auto e il giro
@@ -443,14 +541,14 @@
     // un seme nuovo a ogni gara: il computer non guida mai due volte uguale
     // dalla seconda gara della coppa si parte al contrario della classifica: l'ultimo in pole,
     // il primo in fondo. Va calcolata prima di cambiare gara: standings() legge le auto di prima.
-    const grid = solo === null && trackNo > 0 && cars.length === 4 ? standings().reverse().map((c) => c.i) : null;
+    const grid = solo === null && round > 0 && cars.length === 4 ? standings().reverse().map((c) => c.i) : null;
     race = Sim.race({ track: trackNo, rev, solo, grid, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
     T = race.T; cars = race.cars; trialLaps = [];
     newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
     shownPlace = []; placeSeen = []; placeFlash = []; tagT = [0, 0, 0, 0];
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
-    makeFlow();
+    makeFlow(); makeDark(T);
     newSkid();
     parts = []; splashes = []; dizzy = []; steam = []; shakeA = 0;
     makeDust(T.def.dirt, T.def.dustTint ?? 0.4);
@@ -906,6 +1004,7 @@
     for (const c of [...cars].sort((a, b) => a.z - b.z)) drawCar(c);
     drawSplashes(true);
     drawSteam();
+    drawDark();
     drawStars();
     drawTags();
   }
@@ -1037,18 +1136,22 @@
   }
 
   // ------------------------------------------------------------ interfaccia (DOM)
-  const ui = { lobby: $("#lobby"), hud: $("#hud"), rec: $("#rec"), count: $("#count"), pause: $("#pause"), results: $("#results") };
+  const ui = { intro: $("#intro"), lobby: $("#lobby"), hud: $("#hud"), rec: $("#rec"), count: $("#count"), pause: $("#pause"), results: $("#results") };
   const lastLapEl = $("#lastlap");     // fuori da ui: lo accende e spegne il suo timer, non show()
   const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(2).padStart(5, "0")}`; };
   const ord = (n) => n + "°";
 
   function renderLobby() {
-    $("#tname").textContent = trackTitle(trackNo);
-    $("#tnum").textContent = TRACKS.length;
-    $("#recs").innerHTML = (rev ? "Record del giro, al contrario: " : "Record del giro: ") + TRACKS.map((t, no) => {
-      const r = records[recKey(no)];
-      return `${escape(t.name)} <b>${r ? `${fmt(r.t)} ${escape(r.name)}` : "—"}</b>`;
-    }).join(" · ");
+    // le schede: la coppa e le nove piste, con le miniature dei bozzetti (img/piste.webp, 3×3)
+    const menu = $("#menu");
+    if (!menu.children.length)
+      menu.innerHTML = `<div class="card cup"><i><u></u></i><span>Coppa</span></div>`
+        + TRACKS.map((t, k) => `<div class="card" style="--x:${k % 3};--y:${(k / 3) | 0}"><i></i><span>${escape(t.name)}</span></div>`).join("");
+    [...menu.children].forEach((el, k) => el.classList.toggle("on", k === sel));
+    const r = sel ? records[recKey(sel - 1)] : null;
+    $("#pick").innerHTML = sel
+      ? `<span>${escape(trackTitle(sel - 1))}</span><em>${LAPS} giri</em><em>${r ? `record <u>${fmt(r.t)}</u> ${escape(r.name)}` : "nessun record"}</em>`
+      : `<span>Coppa${rev ? " al contrario" : ""}</span><em>${TRACKS.length} piste in fila, ${LAPS} giri l'una</em><em>10, 6, 3 e 1 punti</em>`;
     $("#code").textContent = Net.code || "····";
     const url = Net.padUrl();
     $("#url").textContent = url.replace(/^https?:\/\//, "") + (Net.code ? "#" + Net.code : "");
@@ -1151,10 +1254,10 @@
   function renderResults() {
     if (solo !== null) return renderTrial();
     const order = standings();
-    const top = lastRound() ? order[0] : cars.find((c) => c.place === 1);
-    renderPodium(lastRound() ? order : [...cars].sort((a, b) => a.place - b.place), lastRound());
-    $("#rround").textContent = lastRound() ? `Coppa finita · ${TRACKS.length} piste` : `Gara ${trackNo + 1} di ${TRACKS.length} · ${trackTitle(trackNo)}`;
-    $("#rtitle").textContent = lastRound() ? `${nameOf(top.i)} vince la coppa!` : `Vince ${nameOf(top.i)}!`;
+    const top = cupEnd() ? order[0] : cars.find((c) => c.place === 1);
+    renderPodium(cupEnd() ? order : [...cars].sort((a, b) => a.place - b.place), cupEnd());
+    $("#rround").textContent = cupEnd() ? `Coppa finita · ${cup.length} piste` : cup.length > 1 ? `Gara ${round + 1} di ${cup.length} · ${trackTitle(trackNo)}` : `Gara singola · ${trackTitle(trackNo)}`;
+    $("#rtitle").textContent = cupEnd() ? `${nameOf(top.i)} vince la coppa!` : `Vince ${nameOf(top.i)}!`;
     $("#rwin").style.setProperty("--p", top.i); $("#rwin").style.setProperty("--c", colorOf(top.i));
     $("#rlist").innerHTML = order.map((c, k) =>
       `<li style="--c:${colorOf(c.i)};--p:${c.i}"><b>${ord(k + 1)}</b><i class="face"></i><span>${num(c.i)}${escape(nameOf(c.i))}</span>`
@@ -1170,13 +1273,51 @@
   }
 
   // ------------------------------------------------------------ flusso
-  // una coppa sì e una no le piste si corrono al contrario
-  let cups = 0;
-  function newCup() { trackNo = 0; cupPts = [0, 0, 0, 0]; cupGain = [0, 0, 0, 0]; rev = cups++ % 2 === 1; }
+  // schermata iniziale → sala d'attesa (scelta della pista) → conto alla rovescia → gara → risultati
+  function newCup(list) { cup = list; round = 0; trackNo = cup[0]; cupPts = [0, 0, 0, 0]; cupGain = [0, 0, 0, 0]; }
+  const allTracks = () => TRACKS.map((_, k) => k);
+  // la schermata iniziale: dietro corre una gara del computer su una pista a caso
+  function toIntro() {
+    phase = "intro"; Net.setPhase("lobby");
+    solo = null; newCup([(Math.random() * TRACKS.length) | 0]); setupRace();
+    show("intro");
+  }
   function toLobby() {
     phase = "lobby"; Net.setPhase("lobby");
-    solo = null; newCup(); setupRace();
-    show("lobby"); renderLobby();
+    menuKey = 0; flipKey = false; startKey = false;
+    solo = null; pick(sel);
+    show("lobby");
+  }
+  // la scheda scelta: dietro la sala d'attesa si vede la sua pista (la prima, per la coppa)
+  const MENU = TRACKS.length + 1;
+  function pick(n) {
+    sel = ((n % MENU) + MENU) % MENU;
+    newCup([sel ? sel - 1 : 0]); setupRace();
+    renderLobby();
+  }
+  // START: la coppa o la pista scelta; NITRO (solo = chi l'ha premuto): prova a tempo sulla pista scelta
+  function go(who = null) {
+    solo = who;
+    newCup(sel && who === null ? [sel - 1] : who !== null ? [sel ? sel - 1 : 0] : allTracks());
+    toCount();
+  }
+  // il menu si guida con lo sterzo di chiunque (◀ ▶ sul telefono, levetta o croce del gamepad), un
+  // colpo per pressione; RETRO cambia il verso. La tastiera si legge dai tasti premuti (vedi menuKey):
+  // un tocco breve del telecomando può durare meno di un fotogramma, e a leggerlo a ogni fotogramma
+  // si perde
+  const navWas = [];
+  function menuInput() {
+    let move = menuKey, flip = flipKey;
+    menuKey = 0; flipKey = false;
+    for (const { i } of Net.slots) {
+      if (Net.kind(i) === "kb") continue;
+      const inp = Net.input(i), was = navWas[i] || { s: 0, r: 0 };
+      const s = inp ? (inp.s > 0.5 ? 1 : inp.s < -0.5 ? -1 : 0) : 0, r = inp ? inp.r : 0;
+      if (s && s !== was.s) move = s;
+      if (r && !was.r) flip = true;
+      navWas[i] = { s, r };
+    }
+    return { move, flip };
   }
   function toCount() {
     phase = "count"; Net.setPhase("race");
@@ -1233,8 +1374,10 @@
       // gli altri giocatori, durante la prova a tempo di uno: guardano
       if (!c) { Net.hud(i, `Prova a tempo di ${nameOf(solo)} · guarda la TV`, 0, null); continue; }
       const lap = `giro ${Math.max(1, Math.min(LAPS, c.lap + 1))}/${LAPS}`;
-      const text = phase === "lobby" ? `${trackTitle(trackNo)} · START coppa, NITRO prova a tempo`
+      const text = phase === "intro" ? "Premi START per cominciare"
+        : phase === "lobby" ? `◀ ▶ scegli: ${sel ? trackTitle(sel - 1) : `coppa${rev ? " al contrario" : ""}`} · START corri, NITRO prova a tempo`
         : phase === "results" && solo !== null ? `${c.done ? fmt(c.time) : "Non arrivato"} · START riprova, NITRO pista dopo`
+        : phase === "results" && cup.length === 1 ? `${ord(c.place)} in gara · START rigioca`
         : phase === "results" ? `${ord(c.place)} in gara · coppa ${ord(standings().indexOf(c) + 1)}, ${cupPts[c.i]} pt · START ${lastRound() ? "nuova coppa" : "prossima pista"}`
         : phase === "pause" ? "Pausa · START per riprendere"
         : c.done ? (solo !== null ? `Arrivato · ${fmt(c.time)}` : `Arrivato ${ord(c.place)} · ${fmt(c.time)}`)
@@ -1250,8 +1393,18 @@
   }
 
   // pausa: START da chi guida (o Invio) e Esc sulla TV
-  let escEdge = false;
-  addEventListener("keydown", (e) => { if (e.code === "Escape" && !e.repeat) escEdge = true; });
+  let escEdge = false, introKey = false, menuKey = 0, flipKey = false, startKey = false;
+  addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    if (e.code === "Escape") escEdge = true;
+    if (phase === "intro") introKey = true;
+    if (phase !== "lobby") return;
+    if (["ArrowLeft", "KeyA"].includes(e.code)) menuKey = -1;
+    else if (["ArrowRight", "KeyD"].includes(e.code)) menuKey = 1;
+    else if (["ArrowDown", "KeyS"].includes(e.code)) flipKey = true;
+    else if (["Enter", "NumpadEnter", "Space"].includes(e.code)) startKey = true;
+  });
+  addEventListener("pointerdown", () => { if (phase === "intro") introKey = true; });
   function togglePause() {
     phase = phase === "race" ? "pause" : "race";
     Net.setPhase(phase === "pause" ? "pause" : "race");
@@ -1279,9 +1432,20 @@
     if ((phase === "race" || phase === "pause") && (Net.start || esc)) togglePause();
     if (phase === "pause") {
       // fermo tutto: niente fisica, niente cronometro
+    } else if (phase === "intro") {
+      // la gara del computer: solo l'effetto, niente suoni dei giri né record
+      for (const e of race.step([], [false, false, false, false], dt)) if (e.type !== "lap" && e.type !== "record" && e.type !== "finish") FX[e.type](e);
+      for (const c of cars) trail(c, dt);
+      if (race.over) toIntro();
+      const key = introKey; introKey = false;
+      if (Net.start || key) { menuInput(); toLobby(); }
     } else if (phase === "lobby") {
-      if (Net.start) toCount();
-      else if (nitroBy !== null) { solo = nitroBy; toCount(); }
+      const { move, flip } = menuInput();
+      if (move) { pick(sel + move); sfx("beep"); }
+      if (flip) { rev = !rev; pick(sel); sfx("beep"); }
+      const key = startKey; startKey = false;
+      if (Net.start || key) go();
+      else if (nitroBy !== null) go(nitroBy);
     } else if (phase === "count") {
       const before = Math.ceil(countdown);
       countdown -= dt;
@@ -1309,12 +1473,13 @@
         // prova a tempo: START la rifà, NITRO di chi la corre passa alla pista dopo
         $("#rnext").textContent = `START per riprovare, NITRO per ${TRACKS[next].name}${rev ? " al contrario" : ""}, o ${wait}`;
         if (Net.start) toCount();
-        else if (nitroBy === solo) { trackNo = next; toCount(); }
+        else if (nitroBy === solo) { newCup([next]); toCount(); }
         else if (resultsTimer <= 0) toLobby();
       } else {
-        $("#rnext").textContent = lastRound() ? `START per una nuova coppa, o ${wait}`
-          : `Prossima pista: ${TRACKS[next].name}${rev ? " al contrario" : ""} — START per partire, o ${wait} (e la coppa ricomincia)`;
-        if (Net.start) { if (lastRound()) newCup(); else trackNo++; toCount(); }
+        $("#rnext").textContent = cupEnd() ? `START per una nuova coppa, o ${wait}`
+          : lastRound() ? `START per rigiocare, o ${wait}`
+          : `Prossima pista: ${TRACKS[cup[round + 1]].name}${rev ? " al contrario" : ""} — START per partire, o ${wait} (e la coppa ricomincia)`;
+        if (Net.start) { if (lastRound()) newCup(cup); else trackNo = cup[++round]; toCount(); }
         else if (resultsTimer <= 0) toLobby();
       }
     }
@@ -1339,7 +1504,7 @@
 
   // per i test dal browser
   window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
-    get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, start: () => toCount() };
+    get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, get sel() { return sel; }, pick, toLobby, start: () => { if (phase === "intro") toLobby(); go(); } };
 
-  loadArt().then(() => { makeShadows(); toLobby(); requestAnimationFrame(frame); });
+  loadArt().then(() => { makeShadows(); toIntro(); requestAnimationFrame(frame); });
 })();

@@ -16,7 +16,8 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
   <img src="./assets/readme/piste.webp" width="100%" alt="Le 8 piste in gara: Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia, Fiume Torto, Valle dei Soffioni, Cantiere.">
 </p>
 
-Otto piste da 3 giri, una coppa in fila; una coppa sì e una no si corrono al contrario.
+Nove piste da 3 giri. In sala d'attesa si sceglie la coppa su tutte, in fila, o una pista sola, e
+se correrla al contrario.
 
 - **Cava Rossa, Palude Vecchia, Dune Alte** — salti, fango, acqua e dossi che cambiano
   aderenza e velocità.
@@ -33,12 +34,16 @@ Otto piste da 3 giri, una coppa in fila; una coppa sì e una no si corrono al co
   una S di terra battuta nel mezzo. Sull'asfalto ci sono chiazze d'olio: dritti si scivola un po', ma
   chi ci entra sterzando e la prende in pieno fa mezzo testacoda. Tre sono all'interno delle curve,
   dove passa chi taglia, e una all'esterno.
+- **Miniera Buia** — i due tornanti alle estremità passano in galleria: dentro è buio pesto e si vede
+  solo dove arrivano i fari, e qualche lanterna sulle pareti. Nella galleria a destra c'è una pozza che
+  si vede all'ultimo; nella S in mezzo i binari fanno da dossi.
 
 ## Come si gioca
 
 1. Apri **<https://dslv-tech.github.io/fango/>** sul browser della TV (o di un computer collegato alla TV).
 2. Ogni giocatore inquadra il QR, scrive il nome e preme **Entra**.
-3. **START** su un telefono (o Invio sulla TV) fa partire la gara.
+3. Sulla schermata iniziale **START** (o Invio sulla TV) porta in sala d'attesa. Lì ◀ ▶ scelgono la
+   coppa o una pista, ▼ RETRO la mette al contrario, **START** fa partire la gara.
 
 | | Telefono | Tastiera TV (G1 / G2) | Gamepad |
 |---|---|---|---|
@@ -46,6 +51,8 @@ Otto piste da 3 giri, una coppa in fila; una coppa sì e una no si corrono al co
 | Avanti | ▲ AVANTI | ↑ / W | A o RT |
 | Retromarcia (prima frena) | ▼ RETRO | ↓ / S | B o LT |
 | Nitro | NITRO | Shift destro / Q | X o RB |
+| Scelta della pista (in sala d'attesa) | ◀ ▶ | ← → / A D | levetta o croce |
+| Al contrario (in sala d'attesa) | ▼ RETRO | ↓ / S | B o LT |
 | Partenza / pausa | START | Invio (pausa anche Esc) | Start |
 | Prova a tempo (in sala d'attesa) | NITRO | Shift destro / Q | X o RB |
 
@@ -70,11 +77,12 @@ Poi sulla TV `http://<IP del computer>:4410` (su macOS l'IP è `ipconfig getifad
 
 - 4 piloti, ognuno con la sua auto: Rocco (rossa), Nina (blu), Bruno (gialla), Tina (verde);
   chi entra dal telefono guida l'auto del posto che gli tocca, col proprio nome
-- coppa sulle 8 piste: 10, 6, 3 e 1 punti per piazzamento, a pari punti conta l'ultima gara;
+- coppa sulle 9 piste: 10, 6, 3 e 1 punti per piazzamento, a pari punti conta l'ultima gara;
   tornando alla sala d'attesa la coppa ricomincia. Dalla seconda gara si parte al contrario
   della classifica: l'ultimo in pole, il primo in fondo
+- o una gara sola sulla pista scelta: nei risultati START la rigioca
 - podio nei risultati coi primi tre, coriandoli, e la coppa per chi vince la coppa
-- prova a tempo: NITRO in sala d'attesa e si corre da soli contro il fantasma del record;
+- prova a tempo: NITRO in sala d'attesa e si corre da soli, sulla pista scelta, contro il fantasma del record;
   nei risultati START riprova, NITRO passa alla pista dopo
 - record del giro per pista e verso, salvati sulla TV col nome di chi l'ha fatto
   (contano solo i giri di chi guida davvero, non del computer); il fantasma del record,
@@ -92,6 +100,10 @@ Poi sulla TV `http://<IP del computer>:4410` (su macOS l'IP è `ipconfig getifad
 
 **Sulla TV**
 
+- all'apertura una schermata iniziale con «come si gioca», e dietro una gara del computer su una
+  pista a caso; in sala d'attesa le miniature delle piste, e dietro la pista scelta
+- nelle gallerie della Miniera Buia è buio: un velo nero bucato dai fari gialli di ogni auto, dalle
+  lanterne e dalle bombolette, e in galleria si vedono i fanalini rossi
 - le auto si sporcano passando nel fango e l'acqua ne lava via una parte: si vede
   chi ha preso la strada peggiore; entrando in una pozza l'acqua schizza ai lati
 - dietro le ruote sbuffi di polvere, zolle nel fango e gocce nell'acqua; atterrando da un salto
@@ -121,7 +133,7 @@ Poi sulla TV `http://<IP del computer>:4410` (su macOS l'IP è `ipconfig getifad
   descritto in cima al file
 - `pad.html`, `pad.js` — il volante sul telefono
 - `vendor/` — PeerJS 1.5.5 e il generatore di QR (MIT), presi da Codalume
-- `design/` — i bozzetti di Gemini (logo, auto, piloti, piste, TV, telefono): sono il
+- `design/` — i bozzetti di Gemini (logo, auto, piloti, piste, TV: schermata iniziale, sala d'attesa e gara, telefono): sono il
   riferimento della grafica, il gioco li segue
 - `assets/readme/` — le immagini di questo README, fatte con schermate vere del gioco;
   in `source/` i layout SVG e le schermate da cui sono composte
@@ -136,6 +148,8 @@ Poi sulla TV `http://<IP del computer>:4410` (su macOS l'IP è `ipconfig getifad
 - `guadi.webp` (3 celle da 200 px, i guadi di Fiume Torto; l'acqua scorre verso destra)
 - `soffione.webp` (8 celle da 200 px: la bocca spenta e che ribolle, il getto, le nuvolette di vapore)
 - `olio.webp` (6 celle da 200 px, le chiazze d'olio del Cantiere)
+- `galleria.webp` (6 celle da 200 px: due ingressi con l'apertura trasparente, due lanterne, una trave, rocce)
+- `piste.webp` (le 9 miniature dei bozzetti delle piste, 3×3, per il menu) e `come.webp` (le 3 icone di «come si gioca»)
 - `schizzi.webp` (8 celle da 160 px, il fango che sporca le auto)
 - `spruzzi.webp` (8 celle da 160 px, l'acqua che schizza entrando nelle pozze)
 - `semaforo.webp` (6 stati del conto alla rovescia)
