@@ -6,9 +6,9 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
 
 - 4 piloti, ognuno con la sua auto: Rocco (rossa), Nina (blu), Bruno (gialla), Tina (verde);
   chi entra dal telefono guida l'auto del posto che gli tocca, col proprio nome
-- 7 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia, Fiume Torto, Valle dei
-  Soffioni), 3 giri ciascuna
-- coppa sulle 7 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
+- 8 piste (Cava Rossa, Palude Vecchia, Dune Alte, Lago Gelato, Crocevia, Fiume Torto, Valle dei
+  Soffioni, Cantiere), 3 giri ciascuna
+- coppa sulle 8 piste in fila: 10, 6, 3 e 1 punti per piazzamento, a pari punti
   conta l'ultima gara; tornando alla sala d'attesa la coppa ricomincia. Dalla seconda
   gara si parte al contrario della classifica: l'ultimo in pole, il primo in fondo
 - salti, fango, acqua e dossi che cambiano aderenza e velocità; sulle lastre di ghiaccio del
@@ -21,10 +21,14 @@ basta inquadrare il QR. I posti vuoti li guida il computer.
 - nella Valle dei Soffioni quattro bocche su un lato della strada ribollono e poi sparano un getto
   di vapore, a turno: chi ci passa sopra vola in aria girando e perde metà della velocità. Si passa
   dall'altra parte, o sopra in volo: il secondo soffione viene subito dopo un salto
+- il Cantiere ha l'anello esterno già asfaltato, dove le gomme mordono e si corre più forte, e una
+  S di terra battuta nel mezzo. Sull'asfalto ci sono chiazze d'olio: dritti si scivola un po', ma chi
+  ci entra sterzando e la prende in pieno fa mezzo testacoda. Tre sono all'interno delle curve,
+  dove passa chi taglia, e una all'esterno
 - le auto si sporcano passando nel fango e l'acqua ne lava via una parte: si vede
   chi ha preso la strada peggiore; entrando in una pozza l'acqua schizza ai lati
 - suoni delle superfici: ciaff nel fango, splash nell'acqua, ghiaia sui dossi, cric e fruscio sul ghiaccio,
-  sgommata nel testacoda, il soffio dei soffioni
+  sgommata nel testacoda, il soffio dei soffioni, il fruscio viscido dell'olio
 - nitro: 3 a testa, altre bombolette compaiono sulla pista
 - urti tra auto, vibrazione sul telefono a urti, atterraggi e traguardo; chi viene
   colpito forte di fianco fa un breve testacoda
@@ -96,10 +100,11 @@ auto ricollegandosi; nel frattempo la guida il computer.
   riferimento della grafica, il gioco li segue
 - `img/` — gli asset disegnati da Gemini e scontornati: `auto.webp` e `piloti.webp`
   (4 celle, nell'ordine dei posti), `*-oggetti.webp` (8 celle da 160 px),
-  `*-terreno.webp` e `*-strada.webp` (texture ripetute), `fango.webp`,
+  `*-terreno.webp`, `*-strada.webp` e `cantiere-asfalto.webp` (texture ripetute), `fango.webp`,
   `pozzanghere.webp` e `ghiaccio.webp` (6 celle da 200 px, nei tratti di fango, d'acqua e di
   ghiaccio), `guadi.webp` (3 celle da 200 px, i guadi di Fiume Torto; l'acqua scorre verso destra),
   `soffione.webp` (8 celle da 200 px: la bocca spenta e che ribolle, il getto, le nuvolette di vapore),
+  `olio.webp` (6 celle da 200 px, le chiazze d'olio del Cantiere),
   `schizzi.webp`
   (8 celle da 160 px, il fango che sporca le auto), `spruzzi.webp` (8 celle da 160 px,
   l'acqua che schizza entrando nelle pozze), `semaforo.webp` (6 stati del conto alla rovescia), `testacoda.webp`

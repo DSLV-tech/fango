@@ -88,6 +88,17 @@
       zones: [{ t: "jump", f: 0.265 }, { t: "mud", a: 0.37, b: 0.42 }, { t: "bumps", a: 0.62, b: 0.67 }, { t: "jump", f: 0.715 }],
       vents: [{ f: 0.07, o: 0.5 }, { f: 0.295, o: -0.5 }, { f: 0.50, o: 0.5 }, { f: 0.87, o: -0.5 }],
     },
+    {
+      // un cantiere stradale: l'anello esterno è già asfaltato e veloce, la S nel mezzo è ancora
+      // terra battuta. Sull'asfalto ci sono chiazze d'olio: tre all'interno delle curve, dove passa
+      // chi taglia, e una all'esterno prima della curva in fondo, così nessuna traiettoria è pulita.
+      // Le zone d'asfalto non scavalcano il traguardo (al contrario si specchiano): sono due.
+      name: "Cantiere", art: "cantiere", w: 50, ground: ["#9d998e", "#a7a397", "#8d897e"], dirt: "#a29d92",
+      edge: ["#24211e", "#b9b3a6"],
+      pts: [[260, 55], [400, 54], [520, 62], [592, 105], [606, 190], [596, 268], [548, 312], [478, 310], [436, 262], [414, 205], [366, 166], [312, 156], [258, 182], [226, 228], [196, 272], [146, 292], [96, 262], [70, 196], [74, 118], [118, 68]],
+      zones: [{ t: "asphalt", a: 0, b: 0.45 }, { t: "jump", f: 0.085 }, { t: "bumps", a: 0.55, b: 0.6 }, { t: "water", a: 0.7, b: 0.74 }, { t: "asphalt", a: 0.84, b: 1 }],
+      oil: [{ f: 0.2, o: 0.5 }, { f: 0.3, o: -0.5 }, { f: 0.36, o: 0.5 }, { f: 0.9, o: 0.5 }],
+    },
   ];
 
   // al contrario: stessi punti in ordine inverso (il traguardo resta su pts[0]) e zone
@@ -97,9 +108,10 @@
     if (!rev) return d;
     return { ...d, pts: [d.pts[0], ...d.pts.slice(1).reverse()],
       zones: d.zones.map((z) => (z.t === "jump" ? { t: z.t, f: 1 - z.f } : { t: z.t, a: 1 - z.b, b: 1 - z.a })),
-      // i soffioni restano dove sono: altro punto del giro e altro lato rispetto al verso di marcia
-      vents: d.vents && d.vents.map((v) => ({ f: (1 - v.f) % 1, o: -v.o })) };
+      // soffioni e chiazze d'olio restano dove sono: altro punto del giro e altro lato rispetto al verso di marcia
+      vents: flip(d.vents), oil: flip(d.oil) };
   }
+  const flip = (spots) => spots && spots.map((v) => ({ f: (1 - v.f) % 1, o: -v.o }));
 
   function catmull(p0, p1, p2, p3, t) {
     const t2 = t * t, t3 = t2 * t;
@@ -167,18 +179,18 @@
     }
     const step = total / N;
     const surf = new Uint8Array(N), jump = new Uint8Array(N);   // 0 terra, 1 fango, 2 acqua, 3 dossi, 4 ghiaccio
-    const SURF = { mud: 1, water: 2, bumps: 3, ice: 4 };
+    const SURF = { mud: 1, water: 2, bumps: 3, ice: 4, asphalt: 5 };
     for (const z of def.zones) {
       if (z.t === "jump") { const i = Math.round(z.f * N); for (let k = 0; k < 3; k++) jump[(i + k) % N] = 1; continue; }
       for (let i = Math.round(z.a * N); i < Math.round(z.b * N); i++) surf[i % N] = SURF[z.t];
     }
     const hw = def.w / 2;
-    // i soffioni: punto della pista più vicino, di quanto stanno di lato (o, in px) e dove sono
-    const vents = (def.vents || []).map((v) => {
+    // soffioni e chiazze d'olio: punto della pista più vicino, di quanto stanno di lato (o, in px) e dove sono
+    const spots = (list) => (list || []).map((v) => {
       const i = Math.round(v.f * N) % N, o = v.o * hw;
       return { i, o, x: x[i] - ty[i] * o, y: y[i] + tx[i] * o };
     });
-    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw, vents, ...river(def, x, y, surf) };
+    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw, vents: spots(def.vents), oil: spots(def.oil), ...river(def, x, y, surf) };
   }
 
   // Il fiume (def.river): bracci aperti che scorrono dal primo all'ultimo punto, larghi w. Dove
@@ -231,6 +243,11 @@
   // si vede arrivare), poi soffiano per VENT_BLOW s. Chi ci passa sopra mentre soffiano vola in aria
   // girando su sé stesso e perde metà della velocità; chi è già in aria (un salto) ci passa sopra.
   const VENT_R = 11, VENT_CYCLE = 5, VENT_WARN = 1.2, VENT_BLOW = 1, VENT_LIFT = 150;
+  // Chiazze d'olio (def.oil, come i soffioni: f e o): tonde, di raggio OIL_R, su un lato della strada.
+  // Chi ci passa sopra è sull'olio (superficie 6), anche se sotto c'è asfalto. Dritti si scivola
+  // un po'; chi ci entra sterzando e la prende in pieno (non di striscio) fa mezzo testacoda,
+  // perché il retro scappa.
+  const OIL_R = 11;
   // stato di un soffione al tempo t: 0 quieto, 1 ribolle, 2 soffia; at, da quanti secondi
   function ventState(k, n, t) {
     const u = (t + k * VENT_CYCLE / n) % VENT_CYCLE, quiet = VENT_CYCLE - VENT_WARN - VENT_BLOW;
@@ -258,14 +275,19 @@
   const P = { accel: 310, drag: 1.65, nitroAccel: 380, nitroTime: 1.3, turn: 4.2, grip: 9, r: 6.5, reverse: 70,
     steerIn: 8, steerOut: 14,           // sterzo progressivo: da 0 a pieno in 1/8 s, al centro in 1/14 s
     steerBack: -5 };                     // sotto questa velocità in avanti lo sterzo è invertito, come in retromarcia
+  // firm: fondo buono, dove si rimette in pista un'auto incastrata e compaiono le bombolette
   const SURFACE = [
-    { acc: 1, drag: 1, grip: 1 },            // terra
+    { acc: 1, drag: 1, grip: 1, firm: true },  // terra
     { acc: 0.5, drag: 2.4, grip: 0.55 },     // fango
     { acc: 0.65, drag: 2.0, grip: 0.7 },     // acqua
     { acc: 0.9, drag: 1.2, grip: 0.8 },      // dossi
     // ghiaccio: le gomme non mordono, si accelera piano e si scivola a lungo. In curva l'auto
     // gira ma la velocità la segue solo per 1 - slide: continua di traverso, pattinando
     { acc: 0.45, drag: 0.5, grip: 0.14, slide: 0.7 },
+    { acc: 1.15, drag: 0.8, grip: 1.15, firm: true },   // asfalto: le gomme mordono e si corre forte
+    // olio: niente presa, e in curva il muso gira più del solito (turn) mentre la velocità quasi non
+    // lo segue: il retro scappa di lato. Come il ghiaccio ma peggio, per il breve tratto della chiazza
+    { acc: 0.3, drag: 0.6, grip: 0.06, slide: 0.9, turn: 1.6 },
   ];
   const IDLE = { s: 0, g: 0, r: 0, n: 0 };
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -276,7 +298,7 @@
   //              rimonta e per chiudere la gara; senza, vale «ha i comandi»
   // e restituisce gli eventi del passo, { type, i, … }:
   //   nitro, land {x, y, v, s} (atterra da un salto: velocità verticale, superficie),
-  //   enter {s, x, y, a, v} (entra su fango 1, acqua 2, dossi 3 o ghiaccio 4:
+  //   enter {s, x, y, a, v} (entra su fango 1, acqua 2, dossi 3, ghiaccio 4, asfalto 5 o olio 6:
   //   superficie, posizione, direzione, velocità),
   //   wall {x, y, v}, bump {j, v}, spin {x, y}, pick {x, y}, geyser {x, y} (lanciata in aria da un soffione),
   //   unstick {x, y} (dove era incastrata), lap {n, t}, finish,
@@ -294,7 +316,11 @@
     const pickups = [];
     // i soffioni in gara: stato (vedi ventState), at e n, quanti getti ha già sparato
     const vents = T.vents.map((v) => ({ ...v, state: 0, at: 0, n: 0 }));
-    const nearVent = (px, py, d) => vents.some((v) => Math.hypot(px - v.x, py - v.y) < d);
+    // vicino a un soffione o a una chiazza d'olio: lì niente bombolette né rimesse in pista
+    const nearSpot = (px, py, d) => vents.some((v) => Math.hypot(px - v.x, py - v.y) < d) || T.oil.some((p) => Math.hypot(px - p.x, py - p.y) < d);
+    // la superficie sotto l'auto: l'olio copre quella della pista
+    const oilAt = (c) => T.oil.find((p) => Math.hypot(c.x - p.x, c.y - p.y) < OIL_R);
+    const surfAt = (c) => (oilAt(c) ? 6 : T.surf[c.idx]);
     const progress = (c) => c.lap * T.L + c.idx * T.step;
 
     const ids = solo !== null ? [solo] : grid ? [...grid] : Array.from({ length: CARS }, (_, i) => i);
@@ -326,6 +352,12 @@
       for (const [k, v] of vents.entries()) {
         const ahead = (v.i - c.idx + T.N) % T.N, shot = v.state === 1 ? v.n + 1 : v.n;
         if (v.state && (ahead < 40 || ahead > T.N - 4) && (shot + c.i + k) % 4 !== 3) o = -Math.sign(v.o) * T.hw * 0.55;
+      }
+      // le chiazze d'olio sono sempre lì: il computer le scansa, ma un passaggio su sei, a turno
+      // tra chiazze, auto e giri, tira dritto. Chi non la scansa in curva la prende in pieno
+      for (const [k, p] of T.oil.entries()) {
+        const ahead = (p.i - c.idx + T.N) % T.N;
+        if ((ahead < 40 || ahead > T.N - 4) && (k + c.i + c.lap) % 6 !== 0) o = -Math.sign(p.o) * T.hw * 0.6;
       }
       const tx = T.x[look] - T.ty[look] * o, ty = T.y[look] + T.tx[look] * o;
       let da = Math.atan2(ty - c.y, tx - c.x) - c.a;
@@ -387,7 +419,7 @@
       const spin = c.spin > 0;
       if (spin) { c.spin -= dt; c.a += c.spinV * dt; c.spinV *= Math.exp(-2.5 * dt); }
       if (c.done || spin) inp = IDLE;
-      const sf = SURFACE[T.surf[c.idx]];
+      const sf = SURFACE[surfAt(c)];
       const air = c.z > 0.5;
       const fx = Math.cos(c.a), fy = Math.sin(c.a);
       let fwd = c.vx * fx + c.vy * fy, lat = -c.vx * fy + c.vy * fx;
@@ -405,7 +437,7 @@
       const rate = (back ? P.steerOut : P.steerIn) * dt;
       c.steer += Math.max(-rate, Math.min(rate, want - c.steer));
       const turnScale = Math.min(1, 0.4 + Math.abs(fwd) / 80) * (air ? 0.35 : 1);
-      const turn = c.steer * P.turn * turnScale * dt * (fwd < P.steerBack ? -1 : 1);
+      const turn = c.steer * P.turn * turnScale * (sf.turn || 1) * dt * (fwd < P.steerBack ? -1 : 1);
       c.a += turn;
 
       if (!air) {
@@ -449,8 +481,15 @@
       }
       // su fango, acqua o dossi: l'auto ci entra, o ci atterra da un salto, abbastanza veloce.
       // Conta la superficie dell'ultimo contatto con terra, così i saltelli sui dossi no.
-      if (c.z <= 0 && T.surf[c.idx] !== c.ground) {
-        c.ground = T.surf[c.idx];
+      const under = surfAt(c);
+      if (c.z <= 0 && under !== c.ground) {
+        // in pieno: la traiettoria passa a meno di 0,6 raggi dal centro della chiazza
+        const p = under === 6 && oilAt(c), full = p && Math.abs((c.x - p.x) * c.vy - (c.y - p.y) * c.vx) / (speed || 1) < OIL_R * 0.6;
+        if (full && speed > 60 && Math.abs(c.steer) > 0.3 && c.spin <= 0) {
+          c.spin = 0.45; c.spinV = Math.sign(c.steer) * (5 + 5 * Math.abs(c.steer)) * Math.min(1, speed / 150);
+          ev.push({ type: "spin", i: c.i, x: c.x, y: c.y });
+        }
+        c.ground = under;
         if (c.ground && speed > 30) ev.push({ type: "enter", i: c.i, s: c.ground, x: c.x, y: c.y, a: c.a, v: speed });
       }
 
@@ -520,7 +559,7 @@
       if (time - c.chkT < 4 || Math.hypot(c.vx, c.vy) > 25) return;
       const busy = (j) => cars.some((o) => o !== c && Math.hypot(o.x - T.x[j], o.y - T.y[j]) < 16);
       let j = c.idx;
-      for (let k = 0; k < 40 && j > 0 && (T.surf[j] || T.jump[j] || busy(j) || nearVent(T.x[j], T.y[j], VENT_R + P.r)); k++) j--;
+      for (let k = 0; k < 40 && j > 0 && (!SURFACE[T.surf[j]].firm || T.jump[j] || busy(j) || nearSpot(T.x[j], T.y[j], VENT_R + P.r)); k++) j--;
       ev.push({ type: "unstick", i: c.i, x: c.x, y: c.y });
       Object.assign(c, { x: T.x[j], y: T.y[j], a: Math.atan2(T.ty[j], T.tx[j]), vx: 0, vy: 0, steer: 0, spin: 0, idx: j, ghost: 1.5 });
       c.prog = c.chkProg = progress(c); c.chkT = time; c.ai.stuck = c.ai.back = 0;
@@ -533,9 +572,9 @@
         pickupTimer = 4 + R() * 4;
         for (let tries = 0; tries < 10; tries++) {
           const i = (R() * T.N) | 0;
-          if (T.surf[i] || T.jump[i] || i < 10 || i > T.N - 10) continue;
+          if (!SURFACE[T.surf[i]].firm || T.jump[i] || i < 10 || i > T.N - 10) continue;
           const o = (R() * 2 - 1) * T.hw * 0.6;
-          if (nearVent(T.x[i] - T.ty[i] * o, T.y[i] + T.tx[i] * o, VENT_R + 8)) continue;
+          if (nearSpot(T.x[i] - T.ty[i] * o, T.y[i] + T.tx[i] * o, VENT_R + 8)) continue;
           pickups.push({ x: T.x[i] - T.ty[i] * o, y: T.y[i] + T.tx[i] * o, t: 0 });
           break;
         }
@@ -601,5 +640,5 @@
     };
   }
 
-  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, VENT_R, VENT_CYCLE, VENT_WARN, VENT_BLOW, TRACKS, trackDef, buildTrack, radius, locate, rng, race };
+  return { LAPS, CARS, STEP, DT, PATH_DT, PATH_MAX, VENT_R, VENT_CYCLE, VENT_WARN, VENT_BLOW, OIL_R, TRACKS, trackDef, buildTrack, radius, locate, rng, race };
 });

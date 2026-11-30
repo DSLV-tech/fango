@@ -45,7 +45,7 @@
   // La grafica viene da Gemini (design/ sono i bozzetti, img/ gli asset scontornati):
   // texture di terreno e strada ripetute, oggetti di contorno a fogli 4×2 da 160 px.
   const ART = {};
-  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "soffioni-terreno", "soffioni-strada", "soffioni-oggetti", "soffione", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
+  const ART_FILES = ["auto", "nitro", "cava-terreno", "cava-strada", "cava-oggetti", "palude-terreno", "palude-strada", "palude-oggetti", "dune-terreno", "dune-strada", "dune-oggetti", "lago-terreno", "lago-strada", "lago-oggetti", "crocevia-terreno", "crocevia-strada", "crocevia-oggetti", "fiume-terreno", "fiume-strada", "fiume-oggetti", "guadi", "soffioni-terreno", "soffioni-strada", "soffioni-oggetti", "soffione", "cantiere-terreno", "cantiere-strada", "cantiere-asfalto", "cantiere-oggetti", "olio", "fango", "ghiaccio", "pozzanghere", "schizzi", "spruzzi", "nitro-fiamma", "testacoda"];
   const loadArt = () => Promise.all(ART_FILES.map((n) => new Promise((ok) => {
     const im = new Image();
     im.onload = () => { ART[n] = im; ok(); };
@@ -98,6 +98,18 @@
     // solchi lasciati dalle gomme
     g.lineWidth = 1.2;
     for (const f of [-0.55, -0.3, 0.3, 0.55]) { line(f); g.strokeStyle = "rgba(40,20,5,.12)"; g.stroke(); }
+    // i tratti d'asfalto (superficie 5), tagliati dritti di traverso, con la riga bianca tratteggiata in
+    // mezzo come nel bozzetto del Cantiere
+    for (let a = 0; a < T.N; a++) {
+      if (T.surf[a] !== 5 || T.surf[(a - 1 + T.N) % T.N] === 5) continue;
+      let n = 0; while (n < T.N && T.surf[(a + n) % T.N] === 5) n++;
+      const run = new Path2D(), mid = new Path2D();
+      for (let k = 0; k <= n; k++) { const i = (a + k) % T.N; run.lineTo(T.x[i], T.y[i]); }
+      g.save(); g.lineCap = "butt";
+      g.strokeStyle = tex("asfalto", "#5f5f66"); g.lineWidth = def.w; g.stroke(run);
+      g.setLineDash([7, 7]); g.strokeStyle = "rgba(245,245,240,.85)"; g.lineWidth = 1.6; g.stroke(run);
+      g.restore();
+    }
     if (T.river) paintRiver(g, T, R);
 
     // fango, acqua e ghiaccio su un foglio a parte, ritagliato sulla forma della pista
@@ -212,6 +224,14 @@
     g.lineCap = "round";
     // le bocche dei soffioni, spente: il bordo di zolfo segna fin dove arriva il getto
     if (ART.soffione) for (const v of T.vents) ventCell(g, 0, v.x, v.y, VENT_SIZE);
+    // le chiazze d'olio: olio.webp di Gemini, 6 celle da 200 px; la macchia è circa tre quarti della
+    // cella, il resto sono gocce attorno
+    if (ART.olio) T.oil.forEach((p, k) => {
+      const size = Sim.OIL_R * 2.7;
+      g.save(); g.translate(p.x, p.y); g.rotate(R() * 7);
+      g.drawImage(ART.olio, (k % 3) * 200, ((k / 3) | 0) % 2 * 200, 200, 200, -size / 2, -size / 2, size, size);
+      g.restore();
+    });
     // traguardo a scacchi
     for (let k = -6; k < 6; k++) for (let r = 0; r < 2; r++) {
       const o = (k + 0.5) * (def.w / 12), a = r * 4 - 4;
@@ -449,7 +469,7 @@
   const FX = {
     nitro: (e) => { sfx("nitro"); Net.rumble(e.i, 60); nitroAt[e.i] = race.time; },
     land: (e) => { landFx(e); Net.rumble(e.i, e.v > HARD_LANDING ? 50 : 30); sfx("land"); },
-    enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia", "cric"][e.s], e.v); },
+    enter: (e) => { if (e.s === 2) splash(e); sfx(["", "ciaff", "splash", "ghiaia", "cric", "", "olio"][e.s], e.v); },
     wall: (e) => { Net.rumble(e.i, Math.min(120, e.v)); sfx("hit", e.v); burst(e.x, e.y, 5, DUST, 40, 2.5, T.def.dirt); },
     bump: (e) => { sfx("bump", e.v); Net.rumble(e.i, 40); Net.rumble(e.j, 40); },
     spin: (e) => { Net.rumble(e.i, 120); spinFx(e); sfx("sgommata"); },
@@ -483,7 +503,7 @@
   // ricavati dallo stato dell'auto
   function trail(c, dt) {
     if (c.z > 0.5) return;
-    const fx = Math.cos(c.a), fy = Math.sin(c.a), s = T.surf[c.idx];
+    const fx = Math.cos(c.a), fy = Math.sin(c.a), s = c.ground;     // la superficie sotto l'auto, olio compreso
     const lat = -c.vx * fy + c.vy * fx, speed = Math.hypot(c.vx, c.vy);
     const moving = Math.min(1, speed / 40);
     if (s === 1) mud[c.i] = Math.min(1, mud[c.i] + MUD_GAIN * moving * dt);
@@ -491,12 +511,14 @@
     // sul ghiaccio le gomme lo graffiano di bianco; nell'acqua non lasciano segni (nei guadi la
     // corrente porta l'auto di traverso, e li lasciava sull'acqua)
     if (s !== 2 && (Math.abs(lat) > 28 || c.boost > 0 || s === 1)) {
-      skidG.fillStyle = s === 1 ? "rgba(40,22,8,.35)" : s === 4 ? "rgba(255,255,255,.3)" : "rgba(50,30,15,.16)";
+      // sull'asfalto e sull'olio i segni sono neri
+      skidG.fillStyle = s === 1 ? "rgba(40,22,8,.35)" : s === 4 ? "rgba(255,255,255,.3)" : s >= 5 ? "rgba(12,12,16,.3)" : "rgba(50,30,15,.16)";
       for (const side of [-1, 1]) skidG.fillRect(c.x - fx * 5 - fy * 3.5 * side - 1, c.y - fy * 5 + fx * 3.5 * side - 1, 2, 2);
     }
     // dalle ruote dietro: polvere su terra e dossi, zolle nel fango (tirate più indietro), gocce
     // nell'acqua; sul ghiaccio trucioli (la polvere, tinta di bianco) solo pattinando di traverso
-    const rate = s === 0 ? 10 : s === 4 ? Math.min(25, Math.abs(lat) / 2) : 25;
+    // sull'asfalto quasi niente polvere, sull'olio niente
+    const rate = s === 0 ? 10 : s === 4 ? Math.min(25, Math.abs(lat) / 2) : s === 5 ? 2 : s === 6 ? 0 : 25;
     if (speed > 30 && Math.random() < dt * rate) {
       const x = c.x - fx * 8, y = c.y - fy * 8, life = 0.5 + Math.random() * 0.4;
       if (s === 1) part(x, y, -c.vx * 0.35 + rnd(30), -c.vy * 0.35 + rnd(30), CLOD, life * 0.7, 1.8 + Math.random() * 1.4, MUD_COL);
@@ -948,7 +970,7 @@
     noise(dur * 0.8, vol * 0.6, 3500, { type: "highpass", q: 0.7 });
   }
   // suoni che non si sovrappongono a se stessi: al più uno ogni tanti secondi
-  const GAP = { hit: 0.08, bump: 0.08, ciaff: 0.06, splash: 0.06, ghiaia: 0.06, cric: 0.06, squelch: 0.1, sgommata: 0.25 }, lastAt = {};
+  const GAP = { hit: 0.08, bump: 0.08, ciaff: 0.06, splash: 0.06, ghiaia: 0.06, cric: 0.06, olio: 0.06, squelch: 0.1, sgommata: 0.25 }, lastAt = {};
   function sfx(name, v = 0) {
     if (!ac) return;
     if (GAP[name]) { if (clock - (lastAt[name] ?? -1) < GAP[name]) return; lastAt[name] = clock; }
@@ -968,6 +990,7 @@
       ghiaia: () => noise(0.14, 0.12 * k, 3200, { q: 1.2, to: 1800 }),
       cric: () => { noise(0.16, 0.1 * k, 5200, { q: 3, to: 2600 }); tone(1900, 0.06, "triangle", 0.03 * k, -700); },
       sgommata: () => screech(0.55, 0.07),
+      olio: () => { noise(0.3, 0.12 * k, 1500, { q: 2.2, to: 500 }); tone(240, 0.1, "sine", 0.05 * k, -120); },
       // soffioni: il getto che parte è un soffio basso e lontano; chi ci finisce sopra lo sente forte
       vapore: () => { noise(1.1, 0.045, 3400, { type: "highpass", q: 0.5 }); noise(0.7, 0.05, 260, { type: "lowpass", q: 0.7 }); },
       soffio: () => { noise(0.9, 0.16, 2600, { q: 0.6, to: 900 }); noise(0.5, 0.14, 180, { type: "lowpass", q: 0.7 }); },
@@ -994,13 +1017,15 @@
     { type: "lowpass", freq: 320, q: 0.7, vol: 0.15, ref: 60 },      // fango
     { type: "bandpass", freq: 1100, q: 0.6, vol: 0.09, ref: 120 },   // acqua
     { type: "bandpass", freq: 2600, q: 0.9, vol: 0.07, ref: 120 },   // dossi
-    { type: "highpass", freq: 4200, q: 0.7, vol: 0.05, ref: 140 }];  // ghiaccio: il fruscio delle gomme che pattinano
+    { type: "highpass", freq: 4200, q: 0.7, vol: 0.05, ref: 140 },   // ghiaccio: il fruscio delle gomme che pattinano
+    null,                                                             // asfalto: solo il motore
+    { type: "bandpass", freq: 1700, q: 1.6, vol: 0.06, ref: 110 }];   // olio: un fruscio viscido
   function surfaceSound(dt) {
     if (!grit) return;
     const t = ac.currentTime;
     for (let i = 0; i < 4; i++) {
       const c = carOf(i), gr = grit[i];
-      const s = c && c.z <= 0.5 ? T.surf[c.idx] : 0, p = GRIT[s];
+      const s = c && c.z <= 0.5 ? c.ground : 0, p = GRIT[s];
       const k = c && p ? Math.min(1, Math.hypot(c.vx, c.vy) / p.ref) : 0;
       if (!p || phase !== "race" || !Net.human(i) || k < 0.1) { gr.g.gain.setTargetAtTime(0, t, 0.05); continue; }
       if (gr.s !== s) { gr.s = s; gr.f.type = p.type; gr.f.frequency.setTargetAtTime(p.freq, t, 0.03); gr.f.Q.value = p.q; }

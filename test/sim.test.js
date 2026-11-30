@@ -320,11 +320,13 @@ for (const [no, def] of TRACKS.entries()) {
       const s = F.surf[i];
       if ([-2, -1, 1, 2].every((d) => F.surf[(i + d + F.N) % F.N] === s)) assert.equal(R.surf[near(i).i], s, `superficie al punto ${i}`);
     }
-    // i soffioni: stessi punti dello schermo, al più un passo più in là
-    assert.equal(R.vents.length, F.vents.length);
-    for (const v of F.vents) {
-      const d = Math.min(...R.vents.map((w) => Math.hypot(w.x - v.x, w.y - v.y)));
-      assert.ok(d <= Sim.STEP + 0.5, `soffione al punto ${v.i}: ${d.toFixed(1)} px dal soffione dritto`);
+    // soffioni e chiazze d'olio: stessi punti dello schermo, al più un passo più in là
+    for (const kind of ["vents", "oil"]) {
+      assert.equal(R[kind].length, F[kind].length);
+      for (const v of F[kind]) {
+        const d = Math.min(...R[kind].map((w) => Math.hypot(w.x - v.x, w.y - v.y)));
+        assert.ok(d <= Sim.STEP + 0.5, `${kind} al punto ${v.i}: ${d.toFixed(1)} px da quello dritto`);
+      }
     }
     // le rampe dei salti: stesse, al più un paio di punti più in là
     const ramps = (T) => [...T.jump.keys()].filter((i) => T.jump[i]);
@@ -438,4 +440,44 @@ test("il computer di solito passa dall'altra parte dei soffioni, ma non sempre",
   // senza scansarli, uno su cinque dei passaggi cade durante un getto
   assert.ok(launched > 0, "mai lanciato: il computer non sbaglia mai");
   assert.ok(launched < passes * 0.12, `${launched} lanci su ${passes} passaggi`);
+});
+
+test("Cantiere: sull'asfalto si va più forte che sulla terra", () => {
+  const no = TRACKS.findIndex((t) => t.zones.some((z) => z.t === "asphalt"));
+  assert.ok(no >= 0, "nessuna pista con l'asfalto");
+  // da fermi, dritti col gas per 0,6 s, dove quella superficie ha il tratto più dritto davanti
+  // (così l'auto non arriva al bordo di una curva)
+  const speedOn = (surf) => {
+    const r = Sim.race({ track: no, seed: 1 }), T = r.T, c = r.cars[0];
+    for (const o of r.cars.slice(1)) Object.assign(o, { x: -500, y: -500, done: true });
+    T.oil.length = 0; T.jump.fill(0);
+    const turn = (i) => { const j = (i + 20) % T.N; return T.surf[j] === surf ? 1 - (T.tx[i] * T.tx[j] + T.ty[i] * T.ty[j]) : Infinity; };
+    const k = [...T.surf.keys()].filter((i) => T.surf[i] === surf).sort((a, b) => turn(a) - turn(b))[0];
+    const a = Math.atan2(T.ty[k], T.tx[k]);
+    placeOn(r, c, k); Object.assign(c, { a, idx: k, ghost: 0 });
+    while (r.time < 0.6) assert.equal(ofType(r.step([{ s: 0, g: 1, r: 0, n: 0 }]), "wall").length, 0, "contro il bordo");
+    return Math.hypot(c.vx, c.vy);
+  };
+  const asphalt = speedOn(5), dirt = speedOn(0);
+  assert.ok(asphalt > dirt * 1.05, `asfalto ${asphalt.toFixed(0)} px/s, terra ${dirt.toFixed(0)} px/s`);
+});
+
+test("Cantiere: sull'olio chi sterza fa mezzo testacoda; chi va dritto o la prende di striscio scivola e basta", () => {
+  const no = TRACKS.findIndex((t) => t.oil);
+  assert.ok(no >= 0, "nessuna pista con l'olio");
+  // un'auto a 130 px/s che punta alla chiazza (spostata di lato di side raggi), con lo sterzo steer
+  const cross = (steer, side) => {
+    const r = Sim.race({ track: no, seed: 1 }), T = r.T, c = r.cars[0];
+    for (const o of r.cars.slice(1)) Object.assign(o, { x: -500, y: -500, done: true });
+    const p = T.oil[0], a = Math.atan2(T.ty[p.i], T.tx[p.i]), nx = -Math.sin(a), ny = Math.cos(a);
+    const x = p.x - Math.cos(a) * 20 + nx * side * Sim.OIL_R, y = p.y - Math.sin(a) * 20 + ny * side * Sim.OIL_R;
+    Object.assign(c, { x, y, a, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, idx: Sim.locate(T, x, y, p.i, false).i, steer, ghost: 10 });
+    const events = [];
+    while (r.time < 0.3) events.push(...r.step([{ s: steer, g: 1, r: 0, n: 0 }]));
+    return { oil: ofType(events, "enter").filter((e) => e.s === 6).length, spin: ofType(events, "spin").length };
+  };
+  const turning = cross(1, 0), straight = cross(0, 0), graze = cross(1, 0.8);
+  assert.equal(turning.oil, 1); assert.equal(turning.spin, 1, "sterzando in pieno: testacoda");
+  assert.equal(straight.oil, 1); assert.equal(straight.spin, 0, "dritti: niente testacoda");
+  assert.equal(graze.oil, 1); assert.equal(graze.spin, 0, "di striscio: niente testacoda");
 });
