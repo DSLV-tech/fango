@@ -99,6 +99,15 @@
       zones: [{ t: "asphalt", a: 0, b: 0.45 }, { t: "jump", f: 0.085 }, { t: "bumps", a: 0.55, b: 0.6 }, { t: "water", a: 0.7, b: 0.74 }, { t: "asphalt", a: 0.84, b: 1 }],
       oil: [{ f: 0.2, o: 0.5 }, { f: 0.3, o: -0.5 }, { f: 0.36, o: 0.5 }, { f: 0.9, o: 0.5 }],
     },
+    {
+      // una miniera di carbone: i due tornanti alle estremità passano in galleria, dove è buio e si
+      // vede solo dove arrivano i fari (e qualche lanterna sulle pareti). Nella galleria a destra c'è
+      // una pozza d'acqua che si vede solo all'ultimo; nella S in mezzo i binari fanno da dossi.
+      name: "Miniera Buia", art: "miniera", w: 50, ground: ["#3a3734", "#403c39", "#2f2e2c"], dirt: "#5a4d40",
+      edge: ["#141210", "#6b5d4c"], shade: "rgba(0,0,0,.6)",
+      pts: [[250, 55], [420, 55], [540, 70], [600, 120], [605, 200], [580, 270], [520, 305], [440, 300], [390, 250], [330, 215], [260, 235], [210, 290], [140, 310], [75, 260], [68, 170], [100, 95], [165, 62]],
+      zones: [{ t: "jump", f: 0.07 }, { t: "tunnel", a: 0.13, b: 0.31 }, { t: "water", a: 0.2, b: 0.23 }, { t: "bumps", a: 0.47, b: 0.51 }, { t: "mud", a: 0.6, b: 0.65 }, { t: "tunnel", a: 0.74, b: 0.92 }],
+    },
   ];
 
   // al contrario: stessi punti in ordine inverso (il traguardo resta su pts[0]) e zone
@@ -178,10 +187,13 @@
       tx[i] = dx / l; ty[i] = dy / l;
     }
     const step = total / N;
-    const surf = new Uint8Array(N), jump = new Uint8Array(N);   // 0 terra, 1 fango, 2 acqua, 3 dossi, 4 ghiaccio
+    const surf = new Uint8Array(N), jump = new Uint8Array(N);   // 0 terra, 1 fango, 2 acqua, 3 dossi, 4 ghiaccio, 5 asfalto (6, l'olio, viene dalle chiazze)
+    // le gallerie (zone tunnel) non cambiano la guida: dentro è buio, e il buio lo disegna la TV
+    const dark = new Uint8Array(N);
     const SURF = { mud: 1, water: 2, bumps: 3, ice: 4, asphalt: 5 };
     for (const z of def.zones) {
       if (z.t === "jump") { const i = Math.round(z.f * N); for (let k = 0; k < 3; k++) jump[(i + k) % N] = 1; continue; }
+      if (z.t === "tunnel") { for (let i = Math.round(z.a * N); i < Math.round(z.b * N); i++) dark[i % N] = 1; continue; }
       for (let i = Math.round(z.a * N); i < Math.round(z.b * N); i++) surf[i % N] = SURF[z.t];
     }
     const hw = def.w / 2;
@@ -190,7 +202,7 @@
       const i = Math.round(v.f * N) % N, o = v.o * hw;
       return { i, o, x: x[i] - ty[i] * o, y: y[i] + tx[i] * o };
     });
-    return { def, N, x, y, tx, ty, L: total, step, surf, jump, hw, vents: spots(def.vents), oil: spots(def.oil), ...river(def, x, y, surf) };
+    return { def, N, x, y, tx, ty, L: total, step, surf, jump, dark, hw, vents: spots(def.vents), oil: spots(def.oil), ...river(def, x, y, surf) };
   }
 
   // Il fiume (def.river): bracci aperti che scorrono dal primo all'ultimo punto, larghi w. Dove
