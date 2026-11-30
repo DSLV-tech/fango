@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="t d">
+  <title id="t">Fango</title>
+  <desc id="d">Corse fuoristrada viste dall'alto per 4 giocatori sulla stessa TV, guidate col telefono.</desc>
+  <defs>
+    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.6"><stop offset="0" stop-color="#5a3a1e" stop-opacity=".55"/><stop offset="1" stop-color="#1a120c" stop-opacity="0"/></radialGradient>
+    <pattern id="kerb" width="40" height="14" patternUnits="userSpaceOnUse"><rect width="20" height="14" fill="#d8352a"/><rect x="20" width="20" height="14" fill="#fbefd9"/></pattern>
+    <clipPath id="tvc"><rect x="0" y="0" width="640" height="360" rx="6"/></clipPath>
+    <clipPath id="padc"><rect x="0" y="0" width="356" height="165" rx="12"/></clipPath>
+    <clipPath id="card"><rect width="1200" height="560" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="1200" height="560" fill="#1a120c"/>
+    <rect width="1200" height="560" fill="url(#glow)"/>
+    <!-- cordolo: il bordo della pista come firma -->
+    <rect y="546" width="1200" height="14" fill="url(#kerb)"/>
+
+    <g id="title" transform="translate(56 58)">
+      <image href="../../../img/logo.webp" x="-14" y="0" width="420" height="195"/>
+      <text x="0" y="252" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="40" fill="#fbefd9">Corse fuoristrada viste</text>
+      <text x="0" y="294" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="40" fill="#fbefd9">dall'alto, in 4 sulla <tspan fill="#ffb03a">stessa TV</tspan></text>
+      <text x="0" y="342" font-family="Barlow Condensed" font-weight="700" font-size="25" fill="#c9b393">Si guida col telefono: si inquadra il QR,</text>
+      <text x="0" y="372" font-family="Barlow Condensed" font-weight="700" font-size="25" fill="#c9b393">niente app. I posti vuoti li guida il computer.</text>
+      <g transform="translate(0 412)" font-family="Barlow Condensed" font-weight="800" font-size="21" fill="#fbefd9">
+        <rect width="88" height="38" rx="19" fill="#2e2018" stroke="#6b4a30" stroke-width="2"/><text x="44" y="26" text-anchor="middle">8 PISTE</text>
+        <rect x="98" width="120" height="38" rx="19" fill="#2e2018" stroke="#6b4a30" stroke-width="2"/><text x="158" y="26" text-anchor="middle">1–4 PILOTI</text>
+        <rect x="228" width="138" height="38" rx="19" fill="#2e2018" stroke="#6b4a30" stroke-width="2"/><text x="297" y="26" text-anchor="middle">NEL BROWSER</text>
+      </g>
+    </g>
+
+    <g id="tv" transform="translate(500 54) rotate(-1.5 320 180)">
+      <rect x="-14" y="-14" width="668" height="388" rx="16" fill="#0b0705"/>
+      <rect x="-14" y="-14" width="668" height="388" rx="16" fill="none" stroke="#3a281c" stroke-width="3"/>
+      <g clip-path="url(#tvc)"><image href="schermate/t0.webp" width="640" height="360"/></g>
+      <rect x="290" y="374" width="60" height="14" rx="3" fill="#0b0705"/>
+    </g>
+
+    <g id="phone" transform="translate(776 336) rotate(4 178 82)">
+      <rect x="-12" y="-12" width="380" height="189" rx="26" fill="#0b0705" stroke="#3a281c" stroke-width="3"/>
+      <g clip-path="url(#padc)"><image href="schermate/pad.webp" width="356" height="165"/></g>
+    </g>
+    <g font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="22" fill="#ffb03a">
+      <text x="620" y="500" text-anchor="end">il telefono è il volante</text>
+      <path d="M630 494 q50 6 128 -16" fill="none" stroke="#ffb03a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M746 470 l14 8 l-12 10" fill="none" stroke="#ffb03a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
