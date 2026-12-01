@@ -40,8 +40,11 @@
     #joinmsg { color: #ff9a7a !important; min-height: 1.3em; }
 
     /* volante */
-    #pad { position: fixed; inset: 0; }
-    .top { position: absolute; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); z-index: 3;
+    /* le misure dentro il volante seguono lui (cqh/cqw), non lo schermo, e i bordi sicuri passano
+       da --sa-*: in verticale il volante è girato e tutti e due vanno scambiati */
+    #pad { position: fixed; inset: 0; container-type: size;
+      --sa-t: env(safe-area-inset-top, 0px); --sa-r: env(safe-area-inset-right, 0px); --sa-b: env(safe-area-inset-bottom, 0px); --sa-l: env(safe-area-inset-left, 0px); }
+    .top { position: absolute; left: max(10px, var(--sa-l)); right: max(10px, var(--sa-r)); top: max(8px, var(--sa-t)); z-index: 3;
       display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 12px; background: var(--c); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 45%, #000); }
     .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px 12px 2px 4px; border-radius: 9px; background: rgba(40,8,4,.55); }
     .who .face { width: 34px; border-radius: 7px; background-color: rgba(0,0,0,.25); }
@@ -57,39 +60,39 @@
     #tiltb { display: flex; align-items: center; gap: 8px; }
     #tiltb::after { content: ""; width: 38px; height: 22px; border-radius: 11px; background: rgba(0,0,0,.4) radial-gradient(circle at 11px 50%, var(--ink) 8px, transparent 9px); transition: background-position .15s; }
     #tiltb.on::after { background: #7ad38a radial-gradient(circle at 27px 50%, #fff 8px, transparent 9px); }
-    #state { position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%); z-index: 3; pointer-events: none;
+    #state { position: absolute; left: 50%; top: calc(max(8px, var(--sa-t)) + 54px); transform: translateX(-50%); z-index: 3; pointer-events: none;
       font-size: 14px; color: var(--dim); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
     #state i { width: 8px; height: 8px; border-radius: 50%; background: var(--warm); }
     #state.on i { background: #7ad38a; }
 
     /* in gara: i comandi si stringono e al centro resta una colonna con posizione e distacco in grande */
-    #big { position: absolute; left: 37%; right: 45%; top: 70px; bottom: max(14px, env(safe-area-inset-bottom)); pointer-events: none;
+    #big { position: absolute; left: 37%; right: 45%; top: 70px; bottom: max(14px, var(--sa-b)); pointer-events: none;
       display: grid; align-content: center; justify-items: center; text-align: center; font-style: italic; }
-    #big b { font-size: min(42vh, 13vw); font-weight: 900; line-height: .85; color: var(--c); -webkit-text-stroke: .6vh rgba(0,0,0,.55); paint-order: stroke fill;
-      text-shadow: 0 .8vh 0 rgba(0,0,0,.45); }
-    #big span { margin-top: 1vh; font-size: min(8vh, 3.1vw); font-weight: 900; line-height: 1.05; color: var(--ink); }
-    #big small { font-size: min(5.5vh, 2.2vw); color: var(--dim); text-transform: uppercase; }
+    #big b { font-size: min(42cqh, 13cqw); font-weight: 900; line-height: .85; color: var(--c); -webkit-text-stroke: .6cqh rgba(0,0,0,.55); paint-order: stroke fill;
+      text-shadow: 0 .8cqh 0 rgba(0,0,0,.45); }
+    #big span { margin-top: 1cqh; font-size: min(8cqh, 3.1cqw); font-weight: 900; line-height: 1.05; color: var(--ink); }
+    #big small { font-size: min(5.5cqh, 2.2cqw); color: var(--dim); text-transform: uppercase; }
     #big:not([hidden]) ~ #steer { width: 37%; }
     #big:not([hidden]) ~ .right { width: 45%; grid-template-columns: 1.2fr 1fr; }
 
     /* sterzo: metà sinistra, il pollice scorre tra ◀ e ▶ */
     #steer { position: absolute; left: 0; top: 0; bottom: 0; width: 46%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center;
-      padding: 84px 7px max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
-    #steer div { height: min(100%, 64vh); display: grid; place-content: center; font-size: 64px; line-height: 1; color: var(--ink); }
+      padding: 84px 7px max(18px, var(--sa-b)) max(18px, var(--sa-l)); }
+    #steer div { height: min(100%, 64cqh); display: grid; place-content: center; font-size: 64px; line-height: 1; color: var(--ink); }
     #steer.tilt div { opacity: .35; }
     /* volante disegnato da Gemini (img/volante.webp), ruota col telefono */
-    #wheel { position: absolute; left: 50%; top: calc(50% + 33px); width: min(72%, 52vh); aspect-ratio: 1; translate: -50% -50%;
+    #wheel { position: absolute; left: 50%; top: calc(50% + 33px); width: min(72%, 52cqh); aspect-ratio: 1; translate: -50% -50%;
       pointer-events: none; display: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
     #steer.tilt #wheel { display: block; }
 
     .right { position: absolute; right: 0; top: 0; bottom: 0; width: 54%; display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1.7fr 1fr; gap: 12px 14px;
-      padding: 84px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) 7px; }
+      padding: 84px max(18px, var(--sa-r)) max(18px, var(--sa-b)) 7px; }
     .right button { font-weight: 900; letter-spacing: .03em; }
     #gas { font-size: 34px; display: grid; place-content: center; line-height: 1; }
     #gas small { font-size: 46px; }
     #rev { font-size: 24px; color: var(--ink); }
     #rev small { font-size: 22px; }
-    #nitro { grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: center; width: min(100%, 52vh); aspect-ratio: 1; border-radius: 50%;
+    #nitro { grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: center; width: min(100%, 52cqh); aspect-ratio: 1; border-radius: 50%;
       border: 5px solid #0d4a70; background: radial-gradient(circle at 40% 35%, #8ee6ff, #36c6f0 40%, #1478c0); color: #fff;
       font-size: 26px; font-style: italic; -webkit-text-stroke: 1px #0d4a70; box-shadow: 0 0 0 5px #3a281c, 0 0 22px 6px rgba(54,198,240,.55), 0 6px 0 5px var(--deep);
       display: grid; place-content: center; gap: 4px; }
@@ -98,8 +101,15 @@
     #nbar { display: flex; gap: 3px; justify-content: center; -webkit-text-stroke: 0; }
     #nbar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(13,74,112,.6); }
     #nbar i.on { background: #fff; box-shadow: 0 0 6px #fff; }
-    #turn { position: fixed; inset: 0; display: none; place-content: center; text-align: center; background: var(--bg); z-index: 5; color: var(--dim); padding: 16px; font-size: 22px; }
-    @media (orientation: portrait) { #pad:not([hidden]) ~ #turn { display: grid; } }
+    /* telefono in verticale: succede anche inclinandolo per sterzare, quando il sistema gira lo
+       schermo (sull'iPhone non si può bloccare). Il volante resta in orizzontale, girato al contrario
+       di come ha girato lo schermo: di 90° in senso orario, o antiorario con .ccw (lo mette pad.js) */
+    @media (orientation: portrait) {
+      #pad { inset: auto; left: 50%; top: 50%; width: 100dvh; height: 100dvw; translate: -50% -50%; rotate: 90deg;
+        --sa-t: env(safe-area-inset-right, 0px); --sa-r: env(safe-area-inset-bottom, 0px); --sa-b: env(safe-area-inset-left, 0px); --sa-l: env(safe-area-inset-top, 0px); }
+      .ccw #pad { rotate: -90deg;
+        --sa-t: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-right, 0px); --sa-l: env(safe-area-inset-bottom, 0px); }
+    }
   </style>
 </head>
 <body>
@@ -129,9 +139,8 @@
       <button id="rev" class="key"><small>▼</small> RETRO</button>
     </div>
   </section>
-  <div id="turn">Gira il telefono in orizzontale ⟲</div>
 
   <script src="vendor/peerjs.min.js"></script>
-  <script src="pad.js?v=10"></script>
+  <script src="pad.js?v=11"></script>
 </body>
 </html>

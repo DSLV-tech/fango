@@ -152,6 +152,17 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Fatto
 
+- **Il volante resta in orizzontale anche col telefono girato.** Sterzando con INCLINA si passa
+  facilmente il punto in cui il sistema gira lo schermo in verticale, e lì «Gira il telefono in
+  orizzontale» copriva tutto il volante (sull'iPhone non si può bloccare la rotazione). Ora in
+  verticale il volante è girato di 90° al contrario di come ha girato lo schermo, quindi resta
+  dov'era: `pad.js` si ricorda l'ultimo orizzontale (`screen.orientation.angle`, o
+  `window.orientation` sui vecchi iPhone) e mette `.ccw` quando il giro va in senso antiorario.
+  Dentro il volante le misure sono in `cqh`/`cqw` del volante stesso e i bordi sicuri passano da
+  `--sa-*`, scambiati col giro; lo sterzo coi tasti sceglie il tasto più vicino al dito invece
+  della metà sinistra dello schermo. Da provare a mano sul telefono: il giro vero (il browser
+  del Mac non ha la tacca, né `screen.orientation.angle` a 270).
+
 - **Lago Gelato, una pista di ghiaccio.** La quarta pista della coppa: neve battuta attorno a un
   lago ghiacciato, con tre tratti di ghiaccio (due nelle curve in alto, uno sul rettilineo in
   fondo), due salti e dei dossi. Il ghiaccio è la superficie 4 di `sim.js`: si accelera piano, si

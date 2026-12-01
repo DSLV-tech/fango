@@ -154,8 +154,9 @@
   const zone = $("#steer"), [L, R] = zone.querySelectorAll("div");
   let steerId = null;
   function steer(e) {
-    const r = zone.getBoundingClientRect();
-    st.s = e.clientX < r.left + r.width / 2 ? -1 : 1;
+    // il tasto più vicino al dito: vale anche col volante girato in verticale
+    const d = (k) => { const r = k.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); };
+    st.s = d(L) < d(R) ? -1 : 1;
     L.classList.toggle("on", st.s < 0); R.classList.toggle("on", st.s > 0);
     send();
   }
@@ -228,6 +229,22 @@
     if (document.fullscreenElement || !d.requestFullscreen) return;
     d.requestFullscreen().then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
   }
+
+  // inclinando il telefono per sterzare si può passare il punto in cui il sistema gira lo schermo
+  // in verticale: il CSS allora gira il volante al contrario e lo lascia dov'era. Per sapere da
+  // che parte, ci si ricorda l'ultimo orizzontale. L'angolo dello schermo è di quanto il disegno
+  // è girato in senso orario rispetto al telefono (90 = landscape-primary), quindi il giro che lo
+  // rimette com'era è l'angolo dell'orizzontale meno quello attuale; .ccw quando viene -90°.
+  let land = 90;                                         // mai visto in orizzontale: come landscape-primary
+  function orient() {
+    const a = screen.orientation ? screen.orientation.angle : ((window.orientation | 0) + 360) % 360;   // iOS prima della 16.4
+    if (a === 90 || a === 270) land = a;
+    // in orizzontale si prepara già il verticale dritto, così al giro non c'è un fotogramma storto
+    document.documentElement.classList.toggle("ccw", (land - (a === 180 ? 180 : 0) + 360) % 360 === 270);
+  }
+  if (screen.orientation) screen.orientation.addEventListener("change", orient);
+  else addEventListener("orientationchange", orient);
+  orient();
 
   // ------------------------------------------------------------ avvio
   // l'iPhone vuole un tocco per dare il permesso: lì si riaccende a mano
