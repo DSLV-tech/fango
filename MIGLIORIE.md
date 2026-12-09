@@ -44,8 +44,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## 2. Estetica — interfaccia TV
 
-- **Transizioni tra le schermate.** Oggi `show()` accende e spegne di colpo; una dissolvenza di
-  200 ms (no motion se `prefers-reduced-motion`). *Basso · S*
 - **Classifica dei record più ricca.** I primi 3 tempi per pista invece del solo migliore, così
   anche chi non batte il record entra in classifica. *Medio · S*
 
@@ -144,6 +142,10 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Fatto
 
+- **Transizioni tra le schermate.** `show()` non accende e spegne più di colpo: le schermate
+  entrano in dissolvenza in 200 ms ed escono in 150 ms (Web Animations), e se si cambia idea a metà
+  ripartono dall'opacità a cui erano arrivate. L'HUD resta fermo tra conto alla rovescia, gara e
+  pausa. Con `prefers-reduced-motion`, o senza `el.animate`, il cambio resta secco.
 - **Le bombolette compaiono.** Crescono da zero in 0,35 s con un piccolo rimbalzo oltre la misura
   giusta, il bagliore parte bianco e torna azzurro, e un anello chiaro si allarga e svanisce in
   0,4 s. Con `prefers-reduced-motion` compaiono solo in dissolvenza.

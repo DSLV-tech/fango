@@ -1328,7 +1328,24 @@
 
   function show(name) {
     const onTrack = ["race", "count", "pause"].includes(name);
-    for (const [k, el] of Object.entries(ui)) el.hidden = !(k === name || (onTrack && (k === "hud" || k === "rec")));
+    for (const [k, el] of Object.entries(ui)) toggleScreen(el, k === name || (onTrack && (k === "hud" || k === "rec")));
+  }
+  // le schermate entrano in dissolvenza (FADE_IN ms, ease-out) ed escono più in fretta (FADE_OUT,
+  // ease-in), poi hidden; se cambia idea a metà riparte dall'opacità a cui era arrivata. Chi resta
+  // accesa (l'HUD tra conto alla rovescia, gara e pausa) non si muove. Con prefers-reduced-motion,
+  // o senza Web Animations su qualche TV vecchia, si accende e spegne di colpo come prima.
+  const FADE_IN = 200, FADE_OUT = 150, fading = new Map();
+  function toggleScreen(el, on) {
+    const anim = fading.get(el);
+    if (!anim && el.hidden !== on) return;                       // già com'era richiesto
+    const from = anim ? +getComputedStyle(el).opacity : on ? 0 : 1;
+    anim?.cancel(); fading.delete(el);
+    if (calm.matches || !el.animate) { el.hidden = !on; return; }
+    el.hidden = false;
+    const a = el.animate([{ opacity: from }, { opacity: on ? 1 : 0 }],
+      { duration: (on ? FADE_IN : FADE_OUT) * Math.abs((on ? 1 : 0) - from), easing: on ? "ease-out" : "ease-in", fill: "forwards" });
+    fading.set(el, a);
+    a.onfinish = () => { if (fading.get(el) !== a) return; fading.delete(el); el.hidden = !on; a.cancel(); };
   }
 
   // ------------------------------------------------------------ flusso
@@ -1514,7 +1531,7 @@
       // 4 → spento, 3-2-1 → una, due, tre rosse; al via verde col lampo
       ui.count.querySelector(".light").style.setProperty("--k", countdown > 0 ? 4 - now : 5);
       ui.count.querySelector("b").textContent = countdown > 0 ? "" : "VIA!";
-      if (countdown <= 0) { phase = "race"; sfx("go"); setTimeout(() => { if (phase === "race") ui.count.hidden = true; }, 700); }
+      if (countdown <= 0) { phase = "race"; sfx("go"); setTimeout(() => { if (phase === "race") toggleScreen(ui.count, false); }, 700); }
       for (const c of cars) if (Net.input(c.i)?.g) part(c.x + rnd(4), c.y + rnd(4), rnd(20), rnd(20), "rgba(200,200,200,.6)", 0.4, 2);
       renderHud();
     } else if (phase === "race") {
