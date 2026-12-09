@@ -13,8 +13,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   un'animazione breve (gru, elicottero o una mano dall'alto, da Gemini) invece del lampeggio. *Basso · M*
 
 ### Superfici ed effetti
-- **Bombolette che compaiono.** Oggi spuntano già piene; un'apparizione con scala da 0 e un lampo.
-  *Basso · S*
 - **Luce e atmosfera per pista.** Velo caldo sulla Cava, nebbiolina che scorre sulla Palude, vento
   di sabbia sulle Dune: uno strato animato sopra lo sfondo. *Medio · M*
 - **Meteo e ora del giorno.** Pioggia (meno aderenza, pozze più larghe) o notte coi fari: varianti
@@ -146,6 +144,9 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Fatto
 
+- **Le bombolette compaiono.** Crescono da zero in 0,35 s con un piccolo rimbalzo oltre la misura
+  giusta, il bagliore parte bianco e torna azzurro, e un anello chiaro si allarga e svanisce in
+  0,4 s. Con `prefers-reduced-motion` compaiono solo in dissolvenza.
 - **Rollio e beccheggio finti.** La scocca si sposta fino a 1 px contro l'accelerazione (fuori in
   curva, avanti in frenata, indietro in partenza) e si schiaccia al massimo del 3% su quell'asse,
   mentre l'ombra resta sulle ruote. La guida una molla poco smorzata per auto, così dopo una frenata

@@ -753,6 +753,9 @@
   // finita in ~0,3 s, niente con prefers-reduced-motion.
   const SHAKE_PX = 1.5, HARD_LANDING = 90;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  // le bombolette appena spuntate (vedi draw): crescita con rimbalzo e lampo ad anello
+  const POP_T = 0.35, RING_T = 0.4;
+  const backOut = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
   let shakeA = 0, shakeT = 0;
   function landFx(e) {
     const k = Math.min(1, (e.v - 50) / 55);
@@ -1034,10 +1037,25 @@
     drawSplashes(false);
     for (const p of race.pickups) {
       const bob = Math.sin(p.t * 6) * 1.2, glow = 0.35 + 0.2 * Math.sin(p.t * 8);
+      // appena spuntata: un lampo ad anello che si allarga e la bombola che cresce da zero con un
+      // piccolo rimbalzo oltre la misura giusta (in POP_T s). Con prefers-reduced-motion
+      // compare solo in dissolvenza, senza anello.
+      const u = Math.min(1, p.t / POP_T), k = calm.matches ? 1 : backOut(u);
+      if (!calm.matches && p.t < RING_T) {
+        const v = p.t / RING_T;
+        ctx.strokeStyle = `rgba(220,248,255,${0.9 * (1 - v)})`; ctx.lineWidth = 2.5 * (1 - v) + 0.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4 + 12 * Math.sqrt(v), 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = calm.matches ? u : 1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); ctx.translate(-p.x, -p.y);
       ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(p.x + 2, p.y + 4, 4, 2, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = `rgba(127,224,255,${glow})`; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 7, 0, 7); ctx.fill();
+      // il bagliore parte pieno e bianco e in fretta torna al suo azzurro che pulsa
+      const flash = calm.matches ? 0 : Math.max(0, 1 - p.t / RING_T);
+      ctx.fillStyle = `rgba(${127 + 128 * flash | 0},${224 + 31 * flash | 0},255,${glow + (1 - glow) * flash * 0.8})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y + bob, 7, 0, 7); ctx.fill();
       if (ART.nitro) ctx.drawImage(ART.nitro, p.x - 7, p.y - 7 + bob, 14, 14);
       else { ctx.fillStyle = "#1a6aa8"; ctx.fillRect(p.x - 3, p.y - 4 + bob, 6, 8); }
+      ctx.restore(); ctx.globalAlpha = 1;
     }
     drawParts(ox, oy);
     drawPhantom();
