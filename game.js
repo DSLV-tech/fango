@@ -631,7 +631,9 @@
     record: (e) => {
       // il giro arrotondato al decimo di pixel e al centesimo di radiante: pochi KB per pista
       const path = e.path.map((v, k) => (k % 3 === 2 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10));
-      // il giro è appena entrato primo in classifica (evento lap): gli si aggiungono auto e giro
+      // di solito il giro è già entrato primo in classifica con l'evento lap; se no (un sim.js
+      // vecchio, rimasto nella cache, che non dice ranked) entra qui. Poi gli si aggiungono auto e giro
+      enterBoard(trackNo, nameOf(e.i), e.t);
       const top = recOf(trackNo);
       if (top?.t !== e.t) return;
       Object.assign(top, { car: e.i, path }); newRecord = top; saveRecords();
