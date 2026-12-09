@@ -561,6 +561,23 @@
   function newSkid() {
     skid = document.createElement("canvas"); skid.width = W * S; skid.height = H * S;
     skidG = skid.getContext("2d"); skidG.scale(S, S);
+    skidAge = 0;
+  }
+
+  // i segni sbiadiscono: ogni SKID_EVERY secondi di gara se ne cancella SKID_FADE dell'opacità,
+  // così sulla traiettoria buona restano scuri finché ci si passa e altrove svaniscono in un giro o
+  // due (mezza vita ~10 s). A colpi radi e non a ogni fotogramma: l'alfa è a 8 bit, e con passi
+  // piccoli i segni chiari si fermerebbero a un velo grigio che non scende più (sotto 0,5/SKID_FADE).
+  const SKID_EVERY = 2, SKID_FADE = 0.13;
+  let skidAge = 0;
+  function fadeSkid(dt) {
+    skidAge += dt;
+    if (skidAge < SKID_EVERY) return;
+    skidAge -= SKID_EVERY;
+    skidG.globalCompositeOperation = "destination-out";
+    skidG.fillStyle = `rgba(0,0,0,${SKID_FADE})`;
+    skidG.fillRect(0, 0, W, H);
+    skidG.globalCompositeOperation = "source-over";
   }
 
   // dagli eventi della gara: suoni, vibrazioni, particelle e l'archivio dei record
@@ -1436,6 +1453,7 @@
       // la gara del computer: solo l'effetto, niente suoni dei giri né record
       for (const e of race.step([], [false, false, false, false], dt)) if (e.type !== "lap" && e.type !== "record" && e.type !== "finish") FX[e.type](e);
       for (const c of cars) trail(c, dt);
+      fadeSkid(dt);
       if (race.over) toIntro();
       const key = introKey; introKey = false;
       if (Net.start || key) { menuInput(); toLobby(); }
@@ -1462,6 +1480,7 @@
       const inputs = Net.slots.map((sl) => Net.input(sl.i)), humans = Net.slots.map((sl) => Net.human(sl.i));
       for (const e of race.step(inputs, humans, dt)) FX[e.type](e);
       for (const c of cars) { trail(c, dt); wrongWay(c, dt); placeChange(c, dt); tagT[c.i] = Math.max(0, tagT[c.i] - dt); }
+      fadeSkid(dt);
       lastLapT = Math.max(0, lastLapT - dt);
       renderHud();
       if (race.over) toResults();

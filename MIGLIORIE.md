@@ -15,9 +15,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
   un'animazione breve (gru, elicottero o una mano dall'alto, da Gemini) invece del lampeggio. *Basso · M*
 
 ### Superfici ed effetti
-- **Segni delle gomme che sbiadiscono.** Il foglio `skid` accumula per sempre: dopo tre giri il
-  fango è tutto nero. Dissolvenza lenta (un rettangolo semitrasparente del colore della strada ogni
-  pochi secondi) oppure un limite di segni. *Medio · S*
 - **Bombolette che compaiono.** Oggi spuntano già piene; un'apparizione con scala da 0 e un lampo.
   *Basso · S*
 - **Luce e atmosfera per pista.** Velo caldo sulla Cava, nebbiolina che scorre sulla Palude, vento
@@ -148,10 +145,13 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## Da dove partirei
 
 1. Browser delle smart TV: da provare su una TV vera, insieme all'interpolazione.
-2. Segni delle gomme che sbiadiscono: dopo tre giri il fango è tutto nero.
 
 ## Fatto
 
+- **I segni delle gomme sbiadiscono.** Ogni 2 secondi di gara il foglio `skid` perde il 13%
+  dell'opacità (`destination-out`), con mezza vita di circa 10 secondi: sulla traiettoria buona
+  restano scuri finché ci si passa, altrove svaniscono in un giro o due. Prima accumulavano per
+  sempre e dopo tre giri il fango era tutto nero.
 - **Il volante resta in orizzontale anche col telefono girato.** Sterzando con INCLINA si passa
   facilmente il punto in cui il sistema gira lo schermo in verticale, e lì «Gira il telefono in
   orizzontale» copriva tutto il volante (sull'iPhone non si può bloccare la rotazione). Ora in
