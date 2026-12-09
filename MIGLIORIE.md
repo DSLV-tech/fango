@@ -9,8 +9,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 ## 1. Estetica — in pista
 
 ### Auto
-- **Rollio e beccheggio finti.** Leggera deformazione dello sprite in curva e in frenata
-  (scala 0,97 sull'asse laterale, spostamento di 1 px): dà peso alle auto. *Medio · S*
 - **Ripartenza con un gancio.** Quando un'auto incastrata viene rimessa in pista (`unstick`),
   un'animazione breve (gru, elicottero o una mano dall'alto, da Gemini) invece del lampeggio. *Basso · M*
 
@@ -148,6 +146,10 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Fatto
 
+- **Rollio e beccheggio finti.** La scocca si sposta fino a 1 px contro l'accelerazione (fuori in
+  curva, avanti in frenata, indietro in partenza) e si schiaccia al massimo del 3% su quell'asse,
+  mentre l'ombra resta sulle ruote. La guida una molla poco smorzata per auto, così dopo una frenata
+  il muso dondola e torna a posto; in aria e appena rimessa in pista torna a riposo. Solo disegno.
 - **I segni delle gomme sbiadiscono.** Ogni 2 secondi di gara il foglio `skid` perde il 13%
   dell'opacità (`destination-out`), con mezza vita di circa 10 secondi: sulla traiettoria buona
   restano scuri finché ci si passa, altrove svaniscono in un giro o due. Prima accumulavano per

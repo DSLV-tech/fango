@@ -549,7 +549,7 @@
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
     makeFlow(); makeDark(T);
-    newSkid();
+    newSkid(); body = [];
     parts = []; splashes = []; dizzy = []; steam = []; shakeA = 0;
     makeDust(T.def.dirt, T.def.dustTint ?? 0.4);
     mud = [0, 0, 0, 0];
@@ -911,6 +911,25 @@
     return { x: p.x + (c.x - p.x) * u, y: p.y + (c.y - p.y) * u, a: p.a + da * u, z: p.z + (c.z - p.z) * u };
   }
 
+  // rollio e beccheggio finti: la scocca si sposta di ~1 px contro l'accelerazione (fuori in curva,
+  // avanti in frenata, indietro in partenza) e si schiaccia appena su quell'asse, mentre l'ombra
+  // resta ferma sulle ruote. Solo disegno: una molla poco smorzata per auto, spinta
+  // dall'accelerazione nel verso dell'auto, così dopo una frenata il muso dondola e torna a posto.
+  // In aria e appena rimessa in pista la molla torna a riposo.
+  const SWAY_A = 400, SWAY_W = 14, SWAY_Z = 0.45, SWAY_PX = 1, SWAY_SQ = 0.03;
+  let body = [];
+  function sway(c, dt) {
+    let b = body[c.i];
+    if (!b) b = body[c.i] = { vx: c.vx, vy: c.vy, r: 0, rv: 0, p: 0, pv: 0 };
+    const ax = (c.vx - b.vx) / dt, ay = (c.vy - b.vy) / dt;
+    b.vx = c.vx; b.vy = c.vy;
+    const fx = Math.cos(c.a), fy = Math.sin(c.a), free = c.z > 0.5 || c.ghost > 0;
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    const roll = free ? 0 : clamp(-(-ax * fy + ay * fx) / SWAY_A), pitch = free ? 0 : clamp(-(ax * fx + ay * fy) / SWAY_A);
+    b.rv += (SWAY_W * SWAY_W * (roll - b.r) - 2 * SWAY_Z * SWAY_W * b.rv) * dt; b.r += b.rv * dt;
+    b.pv += (SWAY_W * SWAY_W * (pitch - b.p) - 2 * SWAY_Z * SWAY_W * b.pv) * dt; b.p += b.pv * dt;
+  }
+
   function drawCar(c) {
     const { x, y, a, z: lift } = pose(c);
     if (c.ghost > 0) ctx.globalAlpha = Math.sin(c.ghost * 25) > 0 ? 0.35 : 0.8;   // appena rimessa in pista
@@ -926,6 +945,11 @@
 
     ctx.save(); ctx.translate(x, y - lift * 0.6); ctx.rotate(a);
     const k = 1 + lift / 90; ctx.scale(k, k);
+    const b = body[c.i];
+    if (b) {
+      const r = Math.max(-1.2, Math.min(1.2, b.r)), p = Math.max(-1.2, Math.min(1.2, b.p));
+      ctx.translate(p * SWAY_PX, r * SWAY_PX); ctx.scale(1 - Math.abs(p) * SWAY_SQ, 1 - Math.abs(r) * SWAY_SQ);
+    }
     if (c.boost > 0) {             // fiammata del nitro, sotto l'auto
       if (ART["nitro-fiamma"]) {
         // nitro-fiamma.webp di Gemini, 4×2 fotogrammi da 259×222 con l'attacco sul bordo destro:
@@ -1452,7 +1476,7 @@
     } else if (phase === "intro") {
       // la gara del computer: solo l'effetto, niente suoni dei giri né record
       for (const e of race.step([], [false, false, false, false], dt)) if (e.type !== "lap" && e.type !== "record" && e.type !== "finish") FX[e.type](e);
-      for (const c of cars) trail(c, dt);
+      for (const c of cars) { trail(c, dt); sway(c, dt); }
       fadeSkid(dt);
       if (race.over) toIntro();
       const key = introKey; introKey = false;
@@ -1479,7 +1503,7 @@
       recFlash = Math.max(0, recFlash - dt);
       const inputs = Net.slots.map((sl) => Net.input(sl.i)), humans = Net.slots.map((sl) => Net.human(sl.i));
       for (const e of race.step(inputs, humans, dt)) FX[e.type](e);
-      for (const c of cars) { trail(c, dt); wrongWay(c, dt); placeChange(c, dt); tagT[c.i] = Math.max(0, tagT[c.i] - dt); }
+      for (const c of cars) { trail(c, dt); sway(c, dt); wrongWay(c, dt); placeChange(c, dt); tagT[c.i] = Math.max(0, tagT[c.i] - dt); }
       fadeSkid(dt);
       lastLapT = Math.max(0, lastLapT - dt);
       renderHud();
@@ -1522,7 +1546,7 @@
   }
 
   // per i test dal browser
-  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get phase() { return phase; }, get track() { return T; }, records,
+  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get body() { return body; }, get phase() { return phase; }, get track() { return T; }, records,
     get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, get sel() { return sel; }, pick, toLobby, start: () => { if (phase === "intro") toLobby(); go(); } };
 
   loadArt().then(() => { makeShadows(); toIntro(); requestAnimationFrame(frame); });
