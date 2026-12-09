@@ -70,6 +70,8 @@
     #pick { display: flex; justify-content: space-between; gap: 1.5cqw; margin: 1cqw 0 1cqw; font-size: 1.9cqw; font-weight: 900; color: var(--ink); }
     #pick em { color: var(--dim); font-weight: 800; }
     #pick u { color: var(--warm); }
+    #board { display: flex; justify-content: flex-end; gap: 2cqw; margin: -.9cqw 0 .5cqw; font-size: 1.5cqw; line-height: 1; font-weight: 800; color: var(--dim); }
+    #board u { color: var(--ink); }
     #slots { display: grid; grid-template-columns: 1fr 1fr; gap: .8cqw 1.4cqw; }
     .slot { border: .3cqw solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 1cqw; padding: .45cqw 1cqw; background: rgba(0,0,0,.35);
       display: grid; grid-template-columns: 3.6cqw 1fr; column-gap: 1cqw; align-items: center; }
@@ -193,6 +195,7 @@
         <h2>Scegli la pista</h2>
         <div id="menu"></div>
         <p id="pick"></p>
+        <p id="board" hidden></p>
         <div id="slots"></div>
         <p class="bar">◀ ▶ scegli · <b>START</b> corri · NITRO prova a tempo · RETRO al contrario</p>
         <p class="keys">Sulla TV: Invio per partire. I posti vuoti li guida il computer · Tastiera: frecce (↑ avanti, ↓ retro, Shift destro nitro) o W A S D (Q nitro) · Gamepad: A avanti, B retro, X nitro · In gara START o Esc mettono in pausa</p>

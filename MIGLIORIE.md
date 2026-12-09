@@ -44,8 +44,6 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## 2. Estetica — interfaccia TV
 
-- **Classifica dei record più ricca.** I primi 3 tempi per pista invece del solo migliore, così
-  anche chi non batte il record entra in classifica. *Medio · S*
 
 ## 3. Estetica — telefono
 
@@ -142,6 +140,11 @@ Per la grafica vale la regola del progetto: gli asset nuovi li disegna Gemini, i
 
 ## Fatto
 
+- **Classifica dei record più ricca.** Per pista e verso si tengono i 3 giri migliori, uno per
+  nome: chi migliora il proprio tempo sale, chi fa peggio del suo non cambia niente. La sala
+  d'attesa mostra il 2° e il 3° sotto il record, e i risultati dicono chi è entrato in classifica.
+  Solo il record tiene il giro per il fantasma. L'archivio di prima (un oggetto per pista) diventa
+  il primo della lista. In `sim.js` l'evento `lap` dice se il giro vale (`ranked`).
 - **Transizioni tra le schermate.** `show()` non accende e spegne più di colpo: le schermate
   entrano in dissolvenza in 200 ms ed escono in 150 ms (Web Animations), e se si cambia idea a metà
   ripartono dall'opacità a cui erano arrivate. L'HUD resta fermo tra conto alla rovescia, gara e

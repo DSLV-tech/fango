@@ -495,22 +495,43 @@
   const cupEnd = () => lastRound() && cup.length > 1;       // l'ultima gara di una coppa vera
   let phase = "intro", clock = 0, countdown = 0, resultsTimer = 0;
 
-  // record del giro per pista e verso, salvati sulla TV. Chi può batterlo lo decide
-  // sim.js (solo chi guida davvero); qui si tiene l'archivio col nome, l'auto e il giro
-  // (path: x, y, a ogni PATH_DT) che il fantasma rifà. I record di prima non hanno il giro.
-  const REC = "fango.records";
+  // i migliori giri per pista e verso, salvati sulla TV: i primi REC_TOP, uno per nome, dal più
+  // veloce. Quali giri contano lo decide sim.js (lap.ranked: solo chi guida davvero); il primo è il
+  // record, e solo lui tiene l'auto e il giro (path: x, y, a ogni PATH_DT) che il fantasma rifà.
+  // Prima si salvava il solo record, un oggetto invece di una lista: diventa il primo della lista.
+  // I record più vecchi non hanno il giro.
+  const REC = "fango.records", REC_TOP = 3;
   const records = {};
   const isPath = (p) => Array.isArray(p) && p.length >= 6 && p.length % 3 === 0 && p.length <= PATH_MAX * 3 && p.every(Number.isFinite);
   try {
     const r = JSON.parse(localStorage.getItem(REC) || "{}");
-    for (const [k, v] of Object.entries(r && typeof r === "object" ? r : {}))
-      if (v && Number.isFinite(v.t) && v.t > 0 && typeof v.name === "string") {
-        records[k] = { t: v.t, name: v.name.slice(0, 12) };
-        if (isPath(v.path) && [0, 1, 2, 3].includes(v.car)) Object.assign(records[k], { car: v.car, path: v.path });
-      }
+    for (const [k, v] of Object.entries(r && typeof r === "object" ? r : {})) {
+      const list = (Array.isArray(v) ? v : [v]).filter((e) => e && Number.isFinite(e.t) && e.t > 0 && typeof e.name === "string")
+        .map((e) => ({ t: e.t, name: e.name.slice(0, 12), ...(isPath(e.path) && [0, 1, 2, 3].includes(e.car) ? { car: e.car, path: e.path } : {}) }))
+        .sort((a, b) => a.t - b.t).filter((e, n, all) => all.findIndex((o) => o.name === e.name) === n).slice(0, REC_TOP);
+      for (const e of list.slice(1)) { delete e.car; delete e.path; }
+      if (list.length) records[k] = list;
+    }
   } catch { /* niente archivio: i record valgono finché resta aperta la pagina */ }
   const recKey = (no) => TRACKS[no].name + (rev ? " ↺" : "");
+  const boardOf = (no) => records[recKey(no)] || [];
+  const recOf = (no) => boardOf(no)[0];
+  // un giro che vale: entra in classifica se è tra i primi REC_TOP e migliora il tempo di chi
+  // l'ha fatto (un nome compare una volta sola). Restituisce il posto (0 il record) o -1.
+  function enterBoard(no, name, t) {
+    const list = boardOf(no).filter((e) => e.name !== name || e.t <= t);
+    if (list.some((e) => e.name === name)) return -1;
+    const at = list.findIndex((e) => e.t > t), n = at < 0 ? list.length : at;
+    if (n >= REC_TOP) return -1;
+    list.splice(n, 0, { t, name });
+    for (const e of list.slice(1)) { delete e.car; delete e.path; }
+    records[recKey(no)] = list.slice(0, REC_TOP);
+    saveRecords();
+    return n;
+  }
+  function saveRecords() { try { localStorage.setItem(REC, JSON.stringify(records)); } catch { /* modalità privata */ } }
   let newRecord = null, recFlash = 0;     // il record battuto in questa gara
+  let newTop = null;                       // il posto migliore preso in classifica in questa gara, se non è il record
   let lastLapSeen = false, lastLapT = 0;  // «ULTIMO GIRO!»: già annunciato, e per quanto resta a video
   // contromano: da quanto un'auto di chi guida va nel verso sbagliato (avviso oltre WRONG_AFTER s)
   const WRONG_AFTER = 1;
@@ -542,9 +563,9 @@
     // dalla seconda gara della coppa si parte al contrario della classifica: l'ultimo in pole,
     // il primo in fondo. Va calcolata prima di cambiare gara: standings() legge le auto di prima.
     const grid = solo === null && round > 0 && cars.length === 4 ? standings().reverse().map((c) => c.i) : null;
-    race = Sim.race({ track: trackNo, rev, solo, grid, seed: (Math.random() * 4294967296) >>> 0, best: records[recKey(trackNo)]?.t ?? Infinity });
+    race = Sim.race({ track: trackNo, rev, solo, grid, seed: (Math.random() * 4294967296) >>> 0, best: recOf(trackNo)?.t ?? Infinity });
     T = race.T; cars = race.cars; trialLaps = [];
-    newRecord = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
+    newRecord = null; newTop = null; recFlash = 0; lastLapSeen = false; lastLapT = 0; wrongT = [0, 0, 0, 0];
     shownPlace = []; placeSeen = []; placeFlash = []; tagT = [0, 0, 0, 0];
     for (const c of cars) shownPlace[c.i] = c.place;
     bg = paintTrack(T);
@@ -603,12 +624,17 @@
       // il primo che entra nell'ultimo giro lo annuncia a tutti
       if (e.i === solo) trialLaps.push(e.t);
       if (e.n === LAPS - 1 && !lastLapSeen) { lastLapSeen = true; lastLapT = 1.6; sfx("ultimo"); }
+      // la classifica dei tempi: il record vero e proprio arriva subito dopo, con l'evento record
+      const n = e.ranked ? enterBoard(trackNo, nameOf(e.i), e.t) : -1;
+      if (n > 0 && (!newTop || n <= newTop.n)) newTop = { n, name: nameOf(e.i), t: e.t };
     },
     record: (e) => {
       // il giro arrotondato al decimo di pixel e al centesimo di radiante: pochi KB per pista
       const path = e.path.map((v, k) => (k % 3 === 2 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10));
-      records[recKey(trackNo)] = newRecord = { t: e.t, name: nameOf(e.i), car: e.i, path };
-      try { localStorage.setItem(REC, JSON.stringify(records)); } catch { /* modalità privata */ }
+      // il giro è appena entrato primo in classifica (evento lap): gli si aggiungono auto e giro
+      const top = recOf(trackNo);
+      if (top?.t !== e.t) return;
+      Object.assign(top, { car: e.i, path }); newRecord = top; saveRecords();
       recFlash = 3; sfx("record"); Net.rumble(e.i, 150);
     },
     finish: (e) => { sfx("finish"); Net.rumble(e.i, 200); },
@@ -984,7 +1010,7 @@
   // Parte col giro in corso del giocatore più avanti, così chi guida vede subito se è
   // davanti o dietro al ritmo del record. Il giro del record lo sa sim.js (evento record).
   function drawPhantom() {
-    const r = records[recKey(trackNo)];
+    const r = recOf(trackNo);
     if (!r?.path || phase === "count") return;
     let ref = null;
     for (const c of cars) if (Net.human(c.i) && !c.done && c.maxLap >= 0 && (!ref || c.prog > ref.prog)) ref = c;
@@ -1207,10 +1233,13 @@
       menu.innerHTML = `<div class="card cup"><i><u></u></i><span>Coppa</span></div>`
         + TRACKS.map((t, k) => `<div class="card" style="--x:${k % 3};--y:${(k / 3) | 0}"><i></i><span>${escape(t.name)}</span></div>`).join("");
     [...menu.children].forEach((el, k) => el.classList.toggle("on", k === sel));
-    const r = sel ? records[recKey(sel - 1)] : null;
+    const board = sel ? boardOf(sel - 1) : [];
     $("#pick").innerHTML = sel
-      ? `<span>${escape(trackTitle(sel - 1))}</span><em>${LAPS} giri</em><em>${r ? `record <u>${fmt(r.t)}</u> ${escape(r.name)}` : "nessun record"}</em>`
+      ? `<span>${escape(trackTitle(sel - 1))}</span><em>${LAPS} giri</em><em>${board.length ? `record <u>${fmt(board[0].t)}</u> ${escape(board[0].name)}` : "nessun record"}</em>`
       : `<span>Coppa${rev ? " al contrario" : ""}</span><em>${TRACKS.length} piste in fila, ${LAPS} giri l'una</em><em>10, 6, 3 e 1 punti</em>`;
+    // sotto, il resto della classifica dei tempi
+    $("#board").hidden = board.length < 2;
+    $("#board").innerHTML = board.slice(1).map((e, n) => `<span>${ord(n + 2)} <u>${fmt(e.t)}</u> ${escape(e.name)}</span>`).join("");
     $("#code").textContent = Net.code || "····";
     const url = Net.padUrl();
     $("#url").textContent = url.replace(/^https?:\/\//, "") + (Net.code ? "#" + Net.code : "");
@@ -1260,7 +1289,7 @@
         + `<small>${c.done ? fmt(c.time) : wrong(c) ? "contromano!" : `giro ${lap}/${LAPS}`}</small><em>nitro <u>${bar}</u></em></div>`;
     }).join("");
     if (rows !== hudKey) { ui.hud.innerHTML = rows; hudKey = rows; }
-    const r = records[recKey(trackNo)];
+    const r = recOf(trackNo);
     const rec = r ? `${recFlash > 0 ? "Nuovo record del giro!" : "Record del giro"} <b>${fmt(r.t)}</b> ${escape(r.name)}` : "Nessun record su questa pista: fai tu il primo";
     if (rec !== recHtml) { ui.rec.innerHTML = rec; recHtml = rec; ui.rec.classList.toggle("new", recFlash > 0); }
   }
@@ -1296,7 +1325,7 @@
 
   function renderTrial() {
     renderPodium(null);
-    const c = cars[0], r = records[recKey(trackNo)], best = Math.min(...trialLaps);
+    const c = cars[0], r = recOf(trackNo), best = Math.min(...trialLaps);
     $("#rround").textContent = `Prova a tempo · ${trackTitle(trackNo)}`;
     $("#rtitle").textContent = c.done ? `${nameOf(c.i)}: ${fmt(c.time)}` : `${nameOf(c.i)}: non arrivato`;
     $("#rwin").style.setProperty("--p", c.i); $("#rwin").style.setProperty("--c", colorOf(c.i));
@@ -1306,8 +1335,14 @@
       return `<li style="--c:${colorOf(c.i)};--p:${c.i}"><b>${k + 1}</b><i class="face"></i><span>Giro ${k + 1}${t === best ? " · migliore" : ""}</span>`
         + `<small>${vs}</small><strong>${fmt(t)}</strong></li>`;
     }).join("");
-    $("#rrec").hidden = !newRecord;
-    if (newRecord) $("#rrec").textContent = `Nuovo record del giro su ${trackTitle(trackNo)}: ${fmt(newRecord.t)}`;
+    recNote(false);
+  }
+  // sotto i risultati: il record battuto, o se no il posto preso tra i migliori tempi della pista
+  function recNote(who) {
+    const el = $("#rrec");
+    el.hidden = !newRecord && !newTop;
+    if (newRecord) el.textContent = `Nuovo record del giro su ${trackTitle(trackNo)}: ${who ? newRecord.name + ", " : ""}${fmt(newRecord.t)}`;
+    else if (newTop) el.textContent = `${newTop.name} entra nei migliori tempi di ${trackTitle(trackNo)}: ${ord(newTop.n + 1)} con ${fmt(newTop.t)}`;
   }
 
   function renderResults() {
@@ -1322,8 +1357,7 @@
       `<li style="--c:${colorOf(c.i)};--p:${c.i}"><b>${ord(k + 1)}</b><i class="face"></i><span>${num(c.i)}${escape(nameOf(c.i))}</span>`
       + `<small>${ord(c.place)} in gara · ${c.done ? fmt(c.time) : "non arrivato"}${c.best < Infinity ? ` · giro ${fmt(c.best)}` : ""}</small>`
       + `<strong>${cupPts[c.i]} pt<em>+${cupGain[c.i]}</em></strong></li>`).join("");
-    $("#rrec").hidden = !newRecord;
-    if (newRecord) $("#rrec").textContent = `Nuovo record del giro su ${trackTitle(trackNo)}: ${newRecord.name}, ${fmt(newRecord.t)}`;
+    recNote(true);
   }
 
   function show(name) {
@@ -1426,7 +1460,7 @@
   // nella prova a tempo il telefono mostra il tempo del giro e il distacco dal fantasma:
   // il campione del record più vicino all'auto, cercato attorno a dove il fantasma è adesso
   function trialGap(c) {
-    const r = records[recKey(trackNo)];
+    const r = recOf(trackNo);
     if (!r?.path || c.maxLap < 0 || c.done) return r ? `record ${fmt(r.t)}` : "nessun record: fai tu il primo";
     const p = r.path, n = p.length / 3, now = Math.round((race.time - c.lapT) / PATH_DT);
     let best = -1, bd = Infinity;
@@ -1581,7 +1615,7 @@
   }
 
   // per i test dal browser
-  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get body() { return body; }, get phase() { return phase; }, get track() { return T; }, records,
+  window.Fango = { Sim, get S() { return S; }, pose: (i) => pose(carOf(i)), get solo() { return solo; }, get race() { return race; }, get cars() { return cars; }, get mud() { return mud; }, get body() { return body; }, get phase() { return phase; }, get track() { return T; }, records, enterBoard,
     get rev() { return rev; }, set rev(v) { rev = !!v; }, setupRace, get sel() { return sel; }, pick, toLobby, start: () => { if (phase === "intro") toLobby(); go(); } };
 
   loadArt().then(() => { makeShadows(); toIntro(); requestAnimationFrame(frame); });

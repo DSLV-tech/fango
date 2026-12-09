@@ -84,7 +84,7 @@ Poi sulla TV `http://<IP del computer>:4410` (su macOS l'IP è `ipconfig getifad
 - podio nei risultati coi primi tre, coriandoli, e la coppa per chi vince la coppa
 - prova a tempo: NITRO in sala d'attesa e si corre da soli, sulla pista scelta, contro il fantasma del record;
   nei risultati START riprova, NITRO passa alla pista dopo
-- record del giro per pista e verso, salvati sulla TV col nome di chi l'ha fatto
+- i 3 giri migliori per pista e verso, uno per nome, salvati sulla TV col nome di chi li ha fatti
   (contano solo i giri di chi guida davvero, non del computer); il fantasma del record,
   un'auto trasparente, rifà quel giro insieme al giocatore più avanti
 

@@ -177,6 +177,13 @@ test("il record del giro lo batte solo chi guida davvero", async (t) => {
     assert.equal(ofType(events, "record").length, 0);
     assert.equal(r.best, 5);
   });
+  await t.test("per la classifica dei tempi valgono i giri di chi guida davvero, anche senza record", () => {
+    const r = Sim.race({ track: 2, seed: 5, best: 5 });
+    const events = run(r, (r) => [r.ai(0)]);
+    const laps = ofType(events, "lap");
+    assert.ok(ofType(events, "lap", 0).length > 0);
+    for (const e of laps) assert.equal(e.ranked, e.i === 0, `giro di ${e.i}: ranked ${e.ranked}`);
+  });
 });
 
 for (const where of EVERY_TRACK) {

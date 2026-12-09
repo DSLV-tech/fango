@@ -313,7 +313,8 @@
   //   enter {s, x, y, a, v} (entra su fango 1, acqua 2, dossi 3, ghiaccio 4, asfalto 5 o olio 6:
   //   superficie, posizione, direzione, velocità),
   //   wall {x, y, v}, bump {j, v}, spin {x, y}, pick {x, y}, geyser {x, y} (lanciata in aria da un soffione),
-  //   unstick {x, y} (dove era incastrata), lap {n, t}, finish,
+  //   unstick {x, y} (dove era incastrata), lap {n, t, ranked} (ranked: il giro vale per la classifica
+  //   dei tempi, cioè l'ha fatto chi guida davvero e non è un giro fasullo sotto i 3 s), finish,
   //   record {t, path}: path è il giro del record, x, y, a in fila ogni PATH_DT;
   //   e senza i: blow {k, x, y} (il soffione k comincia a soffiare)
   // best è il record del giro da battere: lo battono solo i giri di chi guida davvero.
@@ -418,9 +419,10 @@
 
     function lapDone(c, n, t) {
       c.best = Math.min(c.best, t);
-      ev.push({ type: "lap", i: c.i, n, t });
       // record: solo chi guida davvero in questo momento, non il computer
-      if (!drive[c.i] || t < 3 || t >= best) return;
+      const ranked = !!drive[c.i] && t >= 3;
+      ev.push({ type: "lap", i: c.i, n, t, ranked });
+      if (!ranked || t >= best) return;
       best = t;
       ev.push({ type: "record", i: c.i, t, path: c.path });
     }
